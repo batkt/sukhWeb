@@ -27,6 +27,7 @@ import TourHost from "@/components/ui/TourHost";
 import type { Socket } from "socket.io-client";
 import ChatWidget from "@/components/ChatWidget";
 import AiTuslakh from "@/components/AiTuslakh";
+import GentleSnow from "@/components/ui/GentleSnow";
 
 // Бүх sonner алдааны мэдэгдэл → улбар шар «Анхааруулга»
 sonnerAldaagAnhaaruulgaBolgokh();
@@ -146,6 +147,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
         <SpinnerProvider>
           <TourProvider>
             <TourHost />
+            <GentleSnow isDark={kharankhui} />
             <LayoutContent>{children}</LayoutContent>
           </TourProvider>
         </SpinnerProvider>
