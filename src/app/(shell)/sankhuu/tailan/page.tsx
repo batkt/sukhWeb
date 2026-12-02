@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   FileSpreadsheet,
   Plus,
   Printer,
@@ -1242,6 +1244,80 @@ function ComparativeStatement({
     total?: boolean;
   }[];
 }) {
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  // Бүлэг болон дэд бүлгийг тооцоолно
+  const renderedRows = useMemo(() => {
+    let currentSection = "";
+    let currentGroup = "";
+    const hasChildrenMap: Record<string, boolean> = {};
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r.section && !r.indent && r.code && rows[i + 1]?.indent) {
+        hasChildrenMap[r.code] = true;
+      }
+    }
+
+    const out: {
+      idx: number;
+      row: (typeof rows)[number];
+      isSection: boolean;
+      sectionKey: string;
+      isGroupHeader: boolean;
+      groupKey: string;
+    }[] = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (r.section) {
+        currentSection = r.section;
+        currentGroup = "";
+        out.push({
+          idx: i,
+          row: r,
+          isSection: true,
+          sectionKey: currentSection,
+          isGroupHeader: false,
+          groupKey: "",
+        });
+        continue;
+      }
+
+      if (currentSection && collapsedSections[currentSection]) {
+        continue;
+      }
+
+      if (!r.indent) {
+        currentGroup = r.code && hasChildrenMap[r.code] ? r.code : "";
+        out.push({
+          idx: i,
+          row: r,
+          isSection: false,
+          sectionKey: currentSection,
+          isGroupHeader: Boolean(currentGroup),
+          groupKey: currentGroup,
+        });
+        continue;
+      }
+
+      if (currentGroup && collapsedGroups[currentGroup]) {
+        continue;
+      }
+
+      out.push({
+        idx: i,
+        row: r,
+        isSection: false,
+        sectionKey: currentSection,
+        isGroupHeader: false,
+        groupKey: currentGroup,
+      });
+    }
+    return out;
+  }, [rows, collapsedSections, collapsedGroups]);
+
   return (
     <div>
       <OfficialHeader
@@ -1262,29 +1338,57 @@ function ComparativeStatement({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, idx) => {
-              if (r.section) {
+            {renderedRows.map(({ idx, row: r, isSection, sectionKey, isGroupHeader, groupKey }) => {
+              if (isSection) {
+                const isClosed = Boolean(collapsedSections[sectionKey]);
                 return (
-                  <tr key={idx} className="bg-slate-100/70 dark:bg-white/[0.04]">
+                  <tr
+                    key={idx}
+                    onClick={() =>
+                      setCollapsedSections((p) => ({ ...p, [sectionKey]: !p[sectionKey] }))
+                    }
+                    className="bg-slate-100/70 dark:bg-white/[0.04] cursor-pointer select-none hover:bg-slate-200/70 dark:hover:bg-white/[0.08]"
+                  >
                     <td colSpan={4} className="border border-[color:var(--ctl-border)] py-2 px-3 font-bold text-center text-[color:var(--panel-text)]">
-                      {r.section}
+                      <span className="inline-flex items-center justify-center gap-1.5">
+                        {isClosed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                        {r.section}
+                      </span>
                     </td>
                   </tr>
                 );
               }
+              const isGroupClosed = isGroupHeader && Boolean(collapsedGroups[groupKey]);
               return (
                 <tr
                   key={idx}
-                  className={
+                  onClick={
+                    isGroupHeader
+                      ? () => setCollapsedGroups((p) => ({ ...p, [groupKey]: !p[groupKey] }))
+                      : undefined
+                  }
+                  className={`${
+                    isGroupHeader ? "cursor-pointer select-none hover:bg-[color:var(--surface-hover)]" : ""
+                  } ${
                     r.total
                       ? "bg-emerald-500/10 font-bold text-[color:var(--panel-text)]"
                       : r.bold
                         ? "font-semibold text-[color:var(--panel-text)]"
                         : ""
-                  }
+                  }`}
                 >
                   <td className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center text-[color:var(--muted-text)]">{r.code}</td>
-                  <td className={`border border-[color:var(--ctl-border)] py-2.5 px-3 ${r.indent ? "pl-7" : ""}`}>{r.label}</td>
+                  <td className={`border border-[color:var(--ctl-border)] py-2.5 px-3 ${r.indent ? "pl-8" : ""}`}>
+                    <span className="inline-flex items-center gap-1.5">
+                      {isGroupHeader &&
+                        (isGroupClosed ? (
+                          <ChevronRight className="h-3.5 w-3.5 text-[color:var(--muted-text)]" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5 text-[color:var(--muted-text)]" />
+                        ))}
+                      {r.label}
+                    </span>
+                  </td>
                   <td className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right tabular-nums">
                     {r.v1 !== undefined ? num(r.v1) : ""}
                   </td>
