@@ -1185,18 +1185,22 @@ function OfficialHeader({
   badge?: React.ReactNode;
 }) {
   return (
-    <div className="mb-4 rounded-xl border border-[color:var(--ctl-border)] bg-slate-100 dark:bg-white/[0.06] px-4 py-3 text-center">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--muted-text)]">
-        Сангийн сайдын 2017 оны 347-р тушаал · {formCode}
+    <div className="mb-4 rounded-xl border border-[color:var(--ctl-border)] bg-slate-100 dark:bg-white/[0.06] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--muted-text)] text-left">
+          Сангийн сайдын 2017 оны 347-р тушаал · {formCode}
+        </div>
+        {badge}
       </div>
-      <h2 className="text-base font-bold text-[color:var(--panel-text)] mt-1">{title}</h2>
-      <div className="text-xs text-[color:var(--muted-text)] mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5">
+      <h2 className="text-base font-bold text-[color:var(--panel-text)] mt-1.5 text-center">
+        {title}
+      </h2>
+      <div className="text-xs text-[color:var(--muted-text)] mt-1.5 flex flex-wrap items-center justify-start gap-x-4 gap-y-0.5 text-left">
         {org?.ner && <span>Байгууллага: <b>{org.ner}</b></span>}
         {org?.register && <span>Регистр: <b>{org.register}</b></span>}
         {org?.barilgaNer && <span>Барилга: <b>{org.barilgaNer}</b></span>}
         <span>Хугацаа: <b>{dateRange[0]} — {dateRange[1]}</b></span>
       </div>
-      {badge && <div className="mt-2 flex justify-center">{badge}</div>}
     </div>
   );
 }
@@ -1262,7 +1266,7 @@ function ComparativeStatement({
               if (r.section) {
                 return (
                   <tr key={idx} className="bg-slate-100/70 dark:bg-white/[0.04]">
-                    <td colSpan={4} className="border border-[color:var(--ctl-border)] py-2 px-3 font-bold text-[color:var(--panel-text)]">
+                    <td colSpan={4} className="border border-[color:var(--ctl-border)] py-2 px-3 font-bold text-center text-[color:var(--panel-text)]">
                       {r.section}
                     </td>
                   </tr>
