@@ -2,6 +2,7 @@ import {
   Banknote,
   Bell,
   Building2,
+  Calculator,
   Car,
   Cctv,
   ChartNoAxesCombined,
@@ -20,6 +21,7 @@ import {
   Megaphone,
   MessageSquare,
   Receipt,
+  ShieldCheck,
   Tag,
   ScrollText,
   SquareParking,
@@ -92,12 +94,16 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
   {
-    // Санхүүгийн модуль. Дараа нь: санхүүгийн 4 тайлан, НДШ, ХХОАТ, цалин
-    // бодолт — энд дэд цэс, permissions.ts-д `sankhuu.*` эрх нэмнэ.
     label: "Санхүү",
     path: "sankhuu",
     icon: Wallet,
-    submenu: [{ label: "Шилэн данс", path: "shilenDans", icon: Eye }],
+    submenu: [
+      { label: "Шилэн данс", path: "shilenDans", icon: Eye },
+      { label: "Санхүүгийн 4 тайлан", path: "tailan", icon: FileSpreadsheet },
+      { label: "Цалин бодолт", path: "tsalin", icon: Calculator },
+      { label: "Нийгмийн даатгал", path: "ndsh", icon: ShieldCheck },
+      { label: "ХОАТ-ын тайлан", path: "hhoat", icon: FileText },
+    ],
   },
   {
     label: "Мэдэгдэл",

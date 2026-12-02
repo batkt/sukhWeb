@@ -133,7 +133,6 @@ export const ALL_PERMISSIONS: PermissionItem[] = [
     ],
   },
   {
-    // Санхүүгийн модуль — дараа нь 4 тайлан, НДШ, ХХОАТ, цалин энд нэмэгдэнэ.
     id: "sankhuu",
     label: "Санхүү",
     description: "Санхүүгийн хэсэгт хандах эрх",
@@ -147,6 +146,26 @@ export const ALL_PERMISSIONS: PermissionItem[] = [
         id: "sankhuu.shilenDansZasakh",
         label: "Шилэн данс зарлага оруулах",
         description: "СӨХ-ийн зарлага нэмэх, засах, устгах эрх",
+      },
+      {
+        id: "sankhuu.tailan",
+        label: "Санхүүгийн 4 тайлан",
+        description: "Баланс, ОДТ, Мөнгөн гүйлгээ, Өмчийн өөрчлөлтийн тайлан, журнал",
+      },
+      {
+        id: "sankhuu.tsalin",
+        label: "Цалин бодолт",
+        description: "Ажилчдын цалин бодох, баталгаажуулах эрх",
+      },
+      {
+        id: "sankhuu.ndsh",
+        label: "Нийгмийн даатгал",
+        description: "НД-7, НД-8 тайлан харах, татах эрх",
+      },
+      {
+        id: "sankhuu.hhoat",
+        label: "ХОАТ-ын тайлан",
+        description: "ТТ-11 ХХОАТ-ын тайлан харах, татах эрх",
       },
     ],
   },
