@@ -669,14 +669,14 @@ export default function Sankhuu4TailanPage() {
                   dateRange={dateRange}
                 />
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs border-collapse">
+                  <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
                     <thead>
-                      <tr className="border-b border-[color:var(--ctl-border)] text-[color:var(--muted-text)]">
-                        <th className="py-2.5 px-3 text-left">Үзүүлэлт</th>
-                        <th className="py-2.5 px-3 text-right">Хувь нийлүүлсэн хөрөнгө</th>
-                        <th className="py-2.5 px-3 text-right">Дахин үнэлгээ / Нөөц</th>
-                        <th className="py-2.5 px-3 text-right">Хуримтлагдсан ашиг</th>
-                        <th className="py-2.5 px-3 text-right">Нийт эздийн өмч</th>
+                      <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                        <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center">Үзүүлэлт</th>
+                        <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center">Хувь нийлүүлсэн хөрөнгө</th>
+                        <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center">Дахин үнэлгээ / Нөөц</th>
+                        <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center">Хуримтлагдсан ашиг</th>
+                        <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center">Нийт эздийн өмч</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -689,19 +689,19 @@ export default function Sankhuu4TailanPage() {
                       ].map((item, idx) => (
                         <tr
                           key={idx}
-                          className={`border-b border-[color:var(--ctl-border)]/40 ${
+                          className={
                             item.total
                               ? "bg-emerald-500/10 font-bold"
                               : item.bold
                                 ? "font-semibold"
                                 : ""
-                          }`}
+                          }
                         >
-                          <td className="py-2.5 px-3">{item.label}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">{num(item.row.capital)}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">{num(item.row.reserve)}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">{num(item.row.retained)}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">{num(item.row.niit)}</td>
+                          <td className="border border-[color:var(--ctl-border)] py-2.5 px-3">{item.label}</td>
+                          <td className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right tabular-nums">{num(item.row.capital)}</td>
+                          <td className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right tabular-nums">{num(item.row.reserve)}</td>
+                          <td className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right tabular-nums">{num(item.row.retained)}</td>
+                          <td className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right tabular-nums">{num(item.row.niit)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1185,22 +1185,18 @@ function OfficialHeader({
   badge?: React.ReactNode;
 }) {
   return (
-    <div className="mb-4 border-b border-[color:var(--ctl-border)] pb-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--muted-text)]">
-            Сангийн сайдын 2017 оны 347-р тушаал · {formCode}
-          </div>
-          <h2 className="text-base font-bold text-[color:var(--panel-text)] mt-0.5">{title}</h2>
-          <div className="text-xs text-[color:var(--muted-text)] mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
-            {org?.ner && <span>Байгууллага: <b>{org.ner}</b></span>}
-            {org?.register && <span>Регистр: <b>{org.register}</b></span>}
-            {org?.barilgaNer && <span>Барилга: <b>{org.barilgaNer}</b></span>}
-            <span>Хугацаа: <b>{dateRange[0]} — {dateRange[1]}</b></span>
-          </div>
-        </div>
-        {badge}
+    <div className="mb-4 rounded-xl border border-[color:var(--ctl-border)] bg-slate-100 dark:bg-white/[0.06] px-4 py-3 text-center">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--muted-text)]">
+        Сангийн сайдын 2017 оны 347-р тушаал · {formCode}
       </div>
+      <h2 className="text-base font-bold text-[color:var(--panel-text)] mt-1">{title}</h2>
+      <div className="text-xs text-[color:var(--muted-text)] mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5">
+        {org?.ner && <span>Байгууллага: <b>{org.ner}</b></span>}
+        {org?.register && <span>Регистр: <b>{org.register}</b></span>}
+        {org?.barilgaNer && <span>Барилга: <b>{org.barilgaNer}</b></span>}
+        <span>Хугацаа: <b>{dateRange[0]} — {dateRange[1]}</b></span>
+      </div>
+      {badge && <div className="mt-2 flex justify-center">{badge}</div>}
     </div>
   );
 }
@@ -1252,21 +1248,21 @@ function ComparativeStatement({
         badge={badge}
       />
       <div className="overflow-x-auto">
-        <table className="w-full text-xs border-collapse">
+        <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
           <thead>
-            <tr className="border-b border-[color:var(--ctl-border)] text-[color:var(--muted-text)]">
-              <th className="py-2.5 px-3 text-center w-20">Мөр</th>
-              <th className="py-2.5 px-3 text-left">Үзүүлэлт</th>
-              <th className="py-2.5 px-3 text-right w-40">{col1}</th>
-              <th className="py-2.5 px-3 text-right w-40">{col2}</th>
+            <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+              <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center w-20">Мөр</th>
+              <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center">Үзүүлэлт</th>
+              <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center w-40">{col1}</th>
+              <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center w-40">{col2}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r, idx) => {
               if (r.section) {
                 return (
-                  <tr key={idx} className="bg-black/[0.03] dark:bg-white/[0.04]">
-                    <td colSpan={4} className="py-2 px-3 font-bold text-[color:var(--panel-text)]">
+                  <tr key={idx} className="bg-slate-100/70 dark:bg-white/[0.04]">
+                    <td colSpan={4} className="border border-[color:var(--ctl-border)] py-2 px-3 font-bold text-[color:var(--panel-text)]">
                       {r.section}
                     </td>
                   </tr>
@@ -1275,20 +1271,20 @@ function ComparativeStatement({
               return (
                 <tr
                   key={idx}
-                  className={`border-b border-[color:var(--ctl-border)]/40 ${
+                  className={
                     r.total
                       ? "bg-emerald-500/10 font-bold text-[color:var(--panel-text)]"
                       : r.bold
                         ? "font-semibold text-[color:var(--panel-text)]"
                         : ""
-                  }`}
+                  }
                 >
-                  <td className="py-2.5 px-3 text-center text-[color:var(--muted-text)]">{r.code}</td>
-                  <td className={`py-2.5 px-3 ${r.indent ? "pl-7" : ""}`}>{r.label}</td>
-                  <td className="py-2.5 px-3 text-right tabular-nums">
+                  <td className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-center text-[color:var(--muted-text)]">{r.code}</td>
+                  <td className={`border border-[color:var(--ctl-border)] py-2.5 px-3 ${r.indent ? "pl-7" : ""}`}>{r.label}</td>
+                  <td className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right tabular-nums">
                     {r.v1 !== undefined ? num(r.v1) : ""}
                   </td>
-                  <td className="py-2.5 px-3 text-right tabular-nums">
+                  <td className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right tabular-nums">
                     {r.v2 !== undefined ? num(r.v2) : ""}
                   </td>
                 </tr>
