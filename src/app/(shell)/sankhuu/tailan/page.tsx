@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import {
   CheckCircle2,
@@ -64,61 +64,82 @@ interface JournalEntry {
   uldegdel?: number;
 }
 
+interface SbtSnapshot {
+  mungu: number;
+  avlaga: number;
+  baraa: number;
+  urdchiljTulsun: number;
+  ergeltiinKhurungu: number;
+  undsenKhurungu: number;
+  bietBusKhurungu: number;
+  ergeltiinBusKhurungu: number;
+  niitKhurungu: number;
+  dansniiUglug: number;
+  tsalinUglug: number;
+  tatvarUglug: number;
+  urdchiljOrson: number;
+  boginoUglug: number;
+  urtUglug: number;
+  niitUrTulbur: number;
+  khuviNiiluulsen: number;
+  nuuts: number;
+  khurimtlagdsanAshig: number;
+  niitUmch: number;
+  niitUrUmch: number;
+  tentsuuEsekh: boolean;
+}
+
+interface OdtSnapshot {
+  borluulaltOrlogo: number;
+  borluulaltUrtug: number;
+  niitAshig: number;
+  busadOrlogo: number;
+  ashiglaltZardal: number;
+  tsalinZardal: number;
+  ndshZardal: number;
+  elegdelZardal: number;
+  udirdlagaZardal: number;
+  niitUilZardal: number;
+  tatvariinUmnukh: number;
+  orlogiinTatvar: number;
+  tseverAshig: number;
+}
+
+interface UutCol {
+  capital: number;
+  reserve: number;
+  retained: number;
+  niit: number;
+}
+
 interface Tailan4Data {
-  sankhuuBaidal: {
-    kass: number;
-    khariltsakh: number;
-    mungunKhurungu: number;
-    dansniiAvlaga: number;
-    khasagdakhNoat: number;
-    ergeltiinKhurungu: number;
-    undsenKhurungu: number;
-    niitKhurungu: number;
-    dansniiUglug: number;
-    tsalinUglug: number;
-    noatUglug: number;
-    ndshUglug: number;
-    hhoatUglug: number;
-    boginoUglug: number;
-    urtUglug: number;
-    niitUrTulbur: number;
-    khuviNiiluulsenUmch: number;
-    khurimtlagdsanAshig: number;
-    niitUmch: number;
-    niitUrUmch: number;
-    tentsuuEsekh: boolean;
-  };
-  orlogoDelgerengui: {
-    borluulaltOrlogo: number;
-    uilAjillagaaZardal: number;
-    tsalinZardal: number;
-    ndshZardal: number;
-    niitZardal: number;
-    tatvariinUmnukhAshig: number;
-    orlogiinTatvar: number;
-    tseverAshig: number;
-  };
+  sankhuuBaidal: { ekhnii: SbtSnapshot; etssiin: SbtSnapshot };
+  orlogoDelgerengui: { omnoh: OdtSnapshot; tailant: OdtSnapshot };
   mungunGuilgee: {
     undsenOrlogo: number;
     undsenZarlaga: number;
     undsenTsever: number;
-    khurunguOruulalt: number;
-    sankhuugiinUil: number;
+    khurunguOrlogo: number;
+    khurunguZarlaga: number;
+    khurunguTsever: number;
+    sankhuuOrlogo: number;
+    sankhuuZarlaga: number;
+    sankhuuTsever: number;
     tseverMungunGuilgee: number;
     ekhniiMungu: number;
     etssiinMungu: number;
   };
   umchiinUurchlult: {
-    ekhniiKhuviUmch: number;
-    ekhniiKhurimtlagdsan: number;
-    ekhniiNiitUmch: number;
-    khugatsaaniiNemeltUmch: number;
-    tseverAshig: number;
-    etssiinNiitUmch: number;
+    ekhnii: UutCol;
+    nemelt: UutCol;
+    tseverAshig: UutCol;
+    nogdolAshig: UutCol;
+    etssiin: UutCol;
   };
 }
 
 interface SankhuuTailanResponse {
+  baiguullaga?: { ner: string; register: string; barilgaNer: string };
   dansuud: Record<string, DansMeta>;
   dansniiTovchoo: TovchooMur[];
   journal: JournalEntry[];
@@ -127,13 +148,7 @@ interface SankhuuTailanResponse {
   tailan4: Tailan4Data;
 }
 
-type TabKey =
-  | "sbt"
-  | "odt"
-  | "mgt"
-  | "uut"
-  | "tovchoo"
-  | "journal";
+type TabKey = "sbt" | "odt" | "mgt" | "uut" | "tovchoo" | "journal" | "khuulga";
 
 const TABS: { key: TabKey; label: string; code: string }[] = [
   { key: "sbt", label: "Санхүү байдлын тайлан", code: "СБТ-1" },
@@ -142,6 +157,7 @@ const TABS: { key: TabKey; label: string; code: string }[] = [
   { key: "uut", label: "Өмчийн өөрчлөлтийн тайлан", code: "ӨӨТ-4" },
   { key: "tovchoo", label: "Дансны товчоо", code: "ТБ" },
   { key: "journal", label: "Ерөнхий журнал", code: "ЖУР" },
+  { key: "khuulga", label: "Дансны хуулга", code: "ХУУ" },
 ];
 
 const GUILGEE_TURUL: Record<string, string> = {
@@ -153,6 +169,7 @@ const GUILGEE_TURUL: Record<string, string> = {
   expense: "Шууд төлсөн зардал",
   transfer: "Касс ↔ Харилцах шилжүүлэг",
   opening: "Мөнгөн хөрөнгийн эхний үлдэгдэл",
+  manual: "Чөлөөт давхар бичилт (олон мөр)",
 };
 
 const VAT_LABELS: Record<string, string> = {
@@ -163,6 +180,7 @@ const VAT_LABELS: Record<string, string> = {
 };
 
 const mungu = (v: number) => `${formatNumber(v || 0, 2)} ₮`;
+const num = (v: number) => formatNumber(v || 0, 2);
 
 const aldaaZurvas = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.response?.data?.aldaa || err?.message || fallback;
@@ -174,6 +192,7 @@ export default function Sankhuu4TailanPage() {
   const [dateRange, setDateRange] = useState<[string, string]>(() => getDefaultDateRange());
   const [oroltsuulakhSukh, setOroltsuulakhSukh] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("sbt");
+  const [selectedDans, setSelectedDans] = useState("1020");
   const [data, setData] = useState<SankhuuTailanResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -185,11 +204,17 @@ export default function Sankhuu4TailanPage() {
     barimtDugaar: "",
     khariltsagch: "",
     mungunDans: "1020",
+    zardalDans: "5020",
     niitDun: "",
     noatGorim: "outside",
     ekhBarimtId: "",
     tailbar: "",
   });
+
+  const [manualLines, setManualLines] = useState([
+    { dans: "1510", debet: "", kredit: "" },
+    { dans: "1020", debet: "", kredit: "" },
+  ]);
 
   const barilgiinId =
     selectedBuildingId || ajiltan?.defaultBarilga || ajiltan?.barilguud?.[0] || "";
@@ -221,11 +246,22 @@ export default function Sankhuu4TailanPage() {
     if (!token || !barilgiinId) return;
     setSaving(true);
     try {
-      await uilchilgee(token).post("/sankhuu/journal", {
+      const payload: any = {
         barilgiinId,
         ...form,
-        niitDun: Number(form.niitDun),
-      });
+        niitDun: Number(form.niitDun || 0),
+      };
+      if (form.turul === "manual") {
+        const mur = manualLines.map((m) => ({
+          dans: m.dans,
+          debet: Number(m.debet || 0),
+          kredit: Number(m.kredit || 0),
+        }));
+        const sumDt = mur.reduce((s, m) => s + m.debet, 0);
+        payload.mur = mur;
+        payload.niitDun = sumDt;
+      }
+      await uilchilgee(token).post("/sankhuu/journal", payload);
       openSuccessOverlay("Журналын бичилт амжилттай хадгалагдлаа");
       setModalOpen(false);
       setForm({
@@ -234,6 +270,7 @@ export default function Sankhuu4TailanPage() {
         barimtDugaar: "",
         khariltsagch: "",
         mungunDans: "1020",
+        zardalDans: "5020",
         niitDun: "",
         noatGorim: "outside",
         ekhBarimtId: "",
@@ -258,72 +295,128 @@ export default function Sankhuu4TailanPage() {
     }
   };
 
+  const ledgerData = useMemo(() => {
+    if (!data) return { ekhnii: 0, rows: [] as any[], niitDt: 0, niitKt: 0, etssiin: 0 };
+    const tov = data.dansniiTovchoo.find((d) => d.dans === selectedDans);
+    const ekhnii = tov ? tov.ekhniiDebet - tov.ekhniiKredit : 0;
+    let running = ekhnii;
+    let niitDt = 0;
+    let niitKt = 0;
+    const rows = data.journal
+      .slice()
+      .reverse()
+      .flatMap((entry) => {
+        const line = entry.mur.find((m) => m.dans === selectedDans);
+        if (!line) return [];
+        const dt = Number(line.debet || 0);
+        const kt = Number(line.kredit || 0);
+        running += dt - kt;
+        niitDt += dt;
+        niitKt += kt;
+        const contra = entry.mur
+          .filter((m) => m.dans !== selectedDans)
+          .map((m) => m.dans)
+          .join(", ");
+        return [
+          {
+            id: entry._id,
+            ognoo: String(entry.ognoo).slice(0, 10),
+            barimtDugaar: entry.barimtDugaar,
+            khariltsagch: entry.khariltsagch,
+            contra,
+            tailbar: entry.tailbar,
+            dt,
+            kt,
+            uldegdel: running,
+          },
+        ];
+      });
+    return { ekhnii, rows, niitDt, niitKt, etssiin: running };
+  }, [data, selectedDans]);
+
   const exportExcel = () => {
     if (!data) return;
     const wb = XLSX.utils.book_new();
     const t = data.tailan4;
+    const b1 = t.sankhuuBaidal.ekhnii;
+    const b2 = t.sankhuuBaidal.etssiin;
+    const o1 = t.orlogoDelgerengui.omnoh;
+    const o2 = t.orlogoDelgerengui.tailant;
 
     const sbtRows = [
-      ["САНХҮҮ БАЙДЛЫН ТАЙЛАН (СБТ-1)", "", `${dateRange[0]} - ${dateRange[1]}`],
-      ["Үзүүлэлт", "Код", "Дүн (₮)"],
-      ["ЭРГЭЛТИЙН ХӨРӨНГӨ", "", t.sankhuuBaidal.ergeltiinKhurungu],
-      ["  Касс (Бэлэн мөнгө)", "1010", t.sankhuuBaidal.kass],
-      ["  Харилцах данс (Банк)", "1020", t.sankhuuBaidal.khariltsakh],
-      ["  Дансны авлага", "1210", t.sankhuuBaidal.dansniiAvlaga],
-      ["  Хасагдах НӨАТ", "1220", t.sankhuuBaidal.khasagdakhNoat],
-      ["ЭРГЭЛТИЙН БУС ХӨРӨНГӨ (Үндсэн хөрөнгө)", "1510", t.sankhuuBaidal.undsenKhurungu],
-      ["НИЙТ ХӨРӨНГӨ", "", t.sankhuuBaidal.niitKhurungu],
-      ["БОГИНО ХУГАЦААТ ӨР ТӨЛБӨР", "", t.sankhuuBaidal.boginoUglug],
-      ["  Дансны өглөг", "2010", t.sankhuuBaidal.dansniiUglug],
-      ["  Цалингийн өглөг", "2110", t.sankhuuBaidal.tsalinUglug],
-      ["  НӨАТ-ын өглөг", "2210", t.sankhuuBaidal.noatUglug],
-      ["  НДШ-ийн өглөг", "2220", t.sankhuuBaidal.ndshUglug],
-      ["  ХХОАТ-ын өглөг", "2230", t.sankhuuBaidal.hhoatUglug],
-      ["УРТ ХУГАЦААТ ӨР ТӨЛБӨР", "2510", t.sankhuuBaidal.urtUglug],
-      ["ЭЗДИЙН ӨМЧ", "", t.sankhuuBaidal.niitUmch],
-      ["  Эхний / Хувь нийлүүлсэн өмч", "3010", t.sankhuuBaidal.khuviNiiluulsenUmch],
-      ["  Хуримтлагдсан ашиг", "3410", t.sankhuuBaidal.khurimtlagdsanAshig],
-      ["НИЙТ ӨР ТӨЛБӨР БА ЭЗДИЙН ӨМЧ", "", t.sankhuuBaidal.niitUrUmch],
+      ["МАЯГТ СБТ-1: САНХҮҮ БАЙДЛЫН ТАЙЛАН", "", "", `${dateRange[0]} - ${dateRange[1]}`],
+      ["Мөрийн №", "Үзүүлэлт", "Эхний үлдэгдэл", "Эцсийн үлдэгдэл"],
+      ["1", "ХӨРӨНГӨ", "", ""],
+      ["1.1", "ЭРГЭЛТИЙН ХӨРӨНГӨ", b1.ergeltiinKhurungu, b2.ergeltiinKhurungu],
+      ["1.1.1", "Мөнгө, түүнтэй адилтгах хөрөнгө (1010+1020)", b1.mungu, b2.mungu],
+      ["1.1.2", "Дансны болон бусад авлага (1210+1220)", b1.avlaga, b2.avlaga],
+      ["1.1.3", "Бараа материал (1310)", b1.baraa, b2.baraa],
+      ["1.1.4", "Урьдчилж төлсөн зардал / тооцоо (1410)", b1.urdchiljTulsun, b2.urdchiljTulsun],
+      ["1.2", "ЭРГЭЛТИЙН БУС ХӨРӨНГӨ", b1.ergeltiinBusKhurungu, b2.ergeltiinBusKhurungu],
+      ["1.2.1", "Үндсэн хөрөнгө (цэвэр дүн 1510-1520)", b1.undsenKhurungu, b2.undsenKhurungu],
+      ["1.2.2", "Биет бус ба урт хугацаат хөрөнгө (1610)", b1.bietBusKhurungu, b2.bietBusKhurungu],
+      ["1.3", "НИЙТ ХӨРӨНГӨ", b1.niitKhurungu, b2.niitKhurungu],
+      ["2", "ӨР ТӨЛБӨР БА ЭЗДИЙН ӨМЧ", "", ""],
+      ["2.1", "БОГИНО ХУГАЦААТ ӨР ТӨЛБӨР", b1.boginoUglug, b2.boginoUglug],
+      ["2.1.1", "Дансны өглөг (2010)", b1.dansniiUglug, b2.dansniiUglug],
+      ["2.1.2", "Цалингийн өглөг (2110)", b1.tsalinUglug, b2.tsalinUglug],
+      ["2.1.3", "Татвар, НДШ-ийн өглөг (2210-2230)", b1.tatvarUglug, b2.tatvarUglug],
+      ["2.1.4", "Урьдчилж орсон орлого (2310)", b1.urdchiljOrson, b2.urdchiljOrson],
+      ["2.2", "УРТ ХУГАЦААТ ӨР ТӨЛБӨР (2510)", b1.urtUglug, b2.urtUglug],
+      ["2.3", "ЭЗДИЙН ӨМЧ", b1.niitUmch, b2.niitUmch],
+      ["2.3.1", "Хувь нийлүүлсэн хөрөнгө (3010)", b1.khuviNiiluulsen, b2.khuviNiiluulsen],
+      ["2.3.2", "Дахин үнэлгээний болон бусад нөөц (3210)", b1.nuuts, b2.nuuts],
+      ["2.3.3", "Хуримтлагдсан ашиг", b1.khurimtlagdsanAshig, b2.khurimtlagdsanAshig],
+      ["2.4", "НИЙТ ӨР ТӨЛБӨР БА ЭЗДИЙН ӨМЧ", b1.niitUrUmch, b2.niitUrUmch],
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sbtRows), "СБТ-1 Баланс");
 
     const odtRows = [
-      ["ОРЛОГЫН ДЭЛГЭРЭНГҮЙ ТАЙЛАН (ОДТ-2)", `${dateRange[0]} - ${dateRange[1]}`],
-      ["Үзүүлэлт", "Дүн (₮)"],
-      ["Борлуулалт, үйлчилгээний орлого", t.orlogoDelgerengui.borluulaltOrlogo],
-      ["Үйл ажиллагааны зардал", t.orlogoDelgerengui.uilAjillagaaZardal],
-      ["Цалингийн зардал", t.orlogoDelgerengui.tsalinZardal],
-      ["Ажил олгогчийн НДШ зардал", t.orlogoDelgerengui.ndshZardal],
-      ["Нийт зардал", t.orlogoDelgerengui.niitZardal],
-      ["Татвар төлөхийн өмнөх ашиг (алдагдал)", t.orlogoDelgerengui.tatvariinUmnukhAshig],
-      ["Орлогын албан татвар", t.orlogoDelgerengui.orlogiinTatvar],
-      ["Тайлант үеийн цэвэр ашиг (алдагдал)", t.orlogoDelgerengui.tseverAshig],
+      ["МАЯГТ ОДТ-2: ОРЛОГЫН ДЭЛГЭРЭНГҮЙ ТАЙЛАН", "", "", `${dateRange[0]} - ${dateRange[1]}`],
+      ["Мөрийн №", "Үзүүлэлт", "Өмнөх үе", "Тайлант үе"],
+      ["1", "Борлуулалт, үйлчилгээний орлого (4010)", o1.borluulaltOrlogo, o2.borluulaltOrlogo],
+      ["2", "Борлуулалтын өртөг (5010)", o1.borluulaltUrtug, o2.borluulaltUrtug],
+      ["3", "Нийт ашиг (алдагдал)", o1.niitAshig, o2.niitAshig],
+      ["4", "Хүү, торгууль, бусад орлого (4110)", o1.busadOrlogo, o2.busadOrlogo],
+      ["5", "Ашиглалт, засварын зардал (5020)", o1.ashiglaltZardal, o2.ashiglaltZardal],
+      ["6", "Цалингийн зардал (5110)", o1.tsalinZardal, o2.tsalinZardal],
+      ["7", "НДШ-ийн зардал (5120)", o1.ndshZardal, o2.ndshZardal],
+      ["8", "Элэгдлийн зардал (5130)", o1.elegdelZardal, o2.elegdelZardal],
+      ["9", "Ерөнхий ба удирдлагын зардал (5140)", o1.udirdlagaZardal, o2.udirdlagaZardal],
+      ["10", "Татвар төлөхийн өмнөх ашиг", o1.tatvariinUmnukh, o2.tatvariinUmnukh],
+      ["11", "Орлогын албан татвар (5210)", o1.orlogiinTatvar, o2.orlogiinTatvar],
+      ["12", "ТАЙЛАНТ ҮЕИЙН ЦЭВЭР АШИГ", o1.tseverAshig, o2.tseverAshig],
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(odtRows), "ОДТ-2 Орлого");
 
+    const m = t.mungunGuilgee;
     const mgtRows = [
-      ["МӨНГӨН ГҮЙЛГЭЭНИЙ ТАЙЛАН (МГТ-3)", `${dateRange[0]} - ${dateRange[1]}`],
+      ["МАЯГТ МГТ-3: МӨНГӨН ГҮЙЛГЭЭНИЙ ТАЙЛАН", `${dateRange[0]} - ${dateRange[1]}`],
       ["Үзүүлэлт", "Дүн (₮)"],
-      ["Үндсэн үйл ажиллагааны мөнгөн орлого", t.mungunGuilgee.undsenOrlogo],
-      ["Үндсэн үйл ажиллагааны мөнгөн зарлага", -t.mungunGuilgee.undsenZarlaga],
-      ["Үндсэн үйл ажиллагааны цэвэр мөнгөн гүйлгээ", t.mungunGuilgee.undsenTsever],
-      ["Хөрөнгө оруулалтын үйл ажиллагааны мөнгөн гүйлгээ", t.mungunGuilgee.khurunguOruulalt],
-      ["Санхүүгийн үйл ажиллагааны мөнгөн гүйлгээ", t.mungunGuilgee.sankhuugiinUil],
-      ["Цэвэр мөнгөн гүйлгээ", t.mungunGuilgee.tseverMungunGuilgee],
-      ["Мөнгөн хөрөнгийн эхний үлдэгдэл", t.mungunGuilgee.ekhniiMungu],
-      ["Мөнгөн хөрөнгийн эцсийн үлдэгдэл", t.mungunGuilgee.etssiinMungu],
+      ["1. Үндсэн үйл ажиллагааны мөнгөн орлого", m.undsenOrlogo],
+      ["   Үндсэн үйл ажиллагааны мөнгөн зарлага", -m.undsenZarlaga],
+      ["   Үндсэн үйл ажиллагааны цэвэр мөнгөн гүйлгээ", m.undsenTsever],
+      ["2. Хөрөнгө оруулалтын мөнгөн орлого", m.khurunguOrlogo],
+      ["   Хөрөнгө оруулалтын мөнгөн зарлага", -m.khurunguZarlaga],
+      ["   Хөрөнгө оруулалтын цэвэр мөнгөн гүйлгээ", m.khurunguTsever],
+      ["3. Санхүүгийн үйл ажиллагааны мөнгөн орлого", m.sankhuuOrlogo],
+      ["   Санхүүгийн үйл ажиллагааны мөнгөн зарлага", -m.sankhuuZarlaga],
+      ["   Санхүүгийн цэвэр мөнгөн гүйлгээ", m.sankhuuTsever],
+      ["4. Нийт цэвэр мөнгөн гүйлгээ", m.tseverMungunGuilgee],
+      ["5. Мөнгөн хөрөнгийн эхний үлдэгдэл", m.ekhniiMungu],
+      ["6. Мөнгөн хөрөнгийн эцсийн үлдэгдэл", m.etssiinMungu],
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mgtRows), "МГТ-3 Мөнгө");
 
+    const u = t.umchiinUurchlult;
     const uutRows = [
-      ["ӨМЧИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН (ӨӨТ-4)", `${dateRange[0]} - ${dateRange[1]}`],
-      ["Үзүүлэлт", "Дүн (₮)"],
-      ["Эхний үлдэгдэл (Хувь нийлүүлсэн өмч)", t.umchiinUurchlult.ekhniiKhuviUmch],
-      ["Эхний үлдэгдэл (Хуримтлагдсан ашиг)", t.umchiinUurchlult.ekhniiKhurimtlagdsan],
-      ["Эхний нийт эздийн өмч", t.umchiinUurchlult.ekhniiNiitUmch],
-      ["Тайлант үеийн нэмэгдсэн өмч", t.umchiinUurchlult.khugatsaaniiNemeltUmch],
-      ["Тайлант үеийн цэвэр ашиг", t.umchiinUurchlult.tseverAshig],
-      ["Эцсийн нийт эздийн өмч", t.umchiinUurchlult.etssiinNiitUmch],
+      ["МАЯГТ ӨӨТ-4: ӨМЧИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН", "", "", "", `${dateRange[0]} - ${dateRange[1]}`],
+      ["Үзүүлэлт", "Хувь нийлүүлсэн", "Нөөц", "Хуримтлагдсан ашиг", "Нийт эздийн өмч"],
+      ["Эхний үлдэгдэл", u.ekhnii.capital, u.ekhnii.reserve, u.ekhnii.retained, u.ekhnii.niit],
+      ["Өмч / нөөцийн өөрчлөлт", u.nemelt.capital, u.nemelt.reserve, u.nemelt.retained, u.nemelt.niit],
+      ["Тайлант үеийн цэвэр ашиг", u.tseverAshig.capital, u.tseverAshig.reserve, u.tseverAshig.retained, u.tseverAshig.niit],
+      ["Зарласан ногдол ашиг", u.nogdolAshig.capital, u.nogdolAshig.reserve, u.nogdolAshig.retained, u.nogdolAshig.niit],
+      ["Эцсийн үлдэгдэл", u.etssiin.capital, u.etssiin.reserve, u.etssiin.retained, u.etssiin.niit],
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(uutRows), "ӨӨТ-4 Өмч");
 
@@ -348,12 +441,12 @@ export default function Sankhuu4TailanPage() {
   const t = data?.tailan4;
   const settleKind = form.turul === "collect" || form.turul === "pay";
   const showVat = ["sale", "invoice", "bill", "expense"].includes(form.turul);
-  const showCash = !["invoice", "bill"].includes(form.turul);
+  const showCash = !["invoice", "bill", "manual"].includes(form.turul);
 
   return (
     <div className="space-y-4 pb-8">
       {/* Толгой ба шүүлтүүр */}
-      <section className="rounded-2xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] p-4 shadow-[var(--ctl-shadow)]">
+      <section className="rounded-2xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] p-4 shadow-[var(--ctl-shadow)] no-print">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold text-[color:var(--panel-text)] flex items-center gap-2">
@@ -361,10 +454,10 @@ export default function Sankhuu4TailanPage() {
               Санхүүгийн 4 тайлан ба Ерөнхий журнал
             </h1>
             <p className="text-xs text-[color:var(--muted-text)] mt-0.5">
-              СБТ-1 · ОДТ-2 · МГТ-3 · ӨӨТ-4 болон давхар бичилтийн дансны товчоо
+              Монгол Улсын Санхүүгийн тайлангийн маягт: СБТ-1 · ОДТ-2 · МГТ-3 · ӨӨТ-4
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 no-print">
+          <div className="flex flex-wrap items-center gap-2">
             <FilterDatePicker
               id="sankhuu-tailan-date"
               value={dateRange}
@@ -412,30 +505,29 @@ export default function Sankhuu4TailanPage() {
           </div>
         </div>
 
-        {/* Хураангуй 5 карт (ZEVTABS загвараар) */}
         {t && (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <SummaryCard
               title="Мөнгөн хөрөнгө (1010+1020)"
-              value={mungu(t.sankhuuBaidal.mungunKhurungu)}
+              value={mungu(t.sankhuuBaidal.etssiin.mungu)}
               accent="emerald"
             />
             <SummaryCard
-              title="Дансны авлага (1210)"
-              value={mungu(t.sankhuuBaidal.dansniiAvlaga)}
+              title="Нийт хөрөнгө"
+              value={mungu(t.sankhuuBaidal.etssiin.niitKhurungu)}
             />
             <SummaryCard
               title="Нийт өр төлбөр"
-              value={mungu(t.sankhuuBaidal.niitUrTulbur)}
+              value={mungu(t.sankhuuBaidal.etssiin.niitUrTulbur)}
             />
             <SummaryCard
-              title="Хугацааны орлого"
-              value={mungu(t.orlogoDelgerengui.borluulaltOrlogo)}
+              title="Тайлант үеийн орлого"
+              value={mungu(t.orlogoDelgerengui.tailant.borluulaltOrlogo)}
             />
             <SummaryCard
               title="Цэвэр ашиг (алдагдал)"
-              value={mungu(t.orlogoDelgerengui.tseverAshig)}
-              accent={t.orlogoDelgerengui.tseverAshig >= 0 ? "emerald" : "rose"}
+              value={mungu(t.orlogoDelgerengui.tailant.tseverAshig)}
+              accent={t.orlogoDelgerengui.tailant.tseverAshig >= 0 ? "emerald" : "rose"}
             />
           </div>
         )}
@@ -474,11 +566,15 @@ export default function Sankhuu4TailanPage() {
         ) : (
           <>
             {activeTab === "sbt" && (
-              <StatementTable
-                title="САНХҮҮ БАЙДЛЫН ТАЙЛАН (СБТ-1)"
-                subtitle={`Тайлант хугацаа: ${dateRange[0]} — ${dateRange[1]}`}
+              <ComparativeStatement
+                formCode="Маягт СБТ-1"
+                title="САНХҮҮ БАЙДЛЫН ТАЙЛАН"
+                org={data?.baiguullaga}
+                dateRange={dateRange}
+                col1="Эхний үлдэгдэл"
+                col2="Эцсийн үлдэгдэл"
                 badge={
-                  t.sankhuuBaidal.tentsuuEsekh ? (
+                  t.sankhuuBaidal.etssiin.tentsuuEsekh ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-600">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Баланс тэнцсэн (Хөрөнгө = Өр + Өмч)
                     </span>
@@ -489,84 +585,136 @@ export default function Sankhuu4TailanPage() {
                   )
                 }
                 rows={[
-                  { section: "1. ХӨРӨНГӨ", code: "", amount: null },
-                  { label: "1.1 Эргэлтийн хөрөнгө", code: "", amount: t.sankhuuBaidal.ergeltiinKhurungu, bold: true },
-                  { label: "Касс (Бэлэн мөнгө)", code: "1010", amount: t.sankhuuBaidal.kass, indent: true },
-                  { label: "Харилцах данс (Банк)", code: "1020", amount: t.sankhuuBaidal.khariltsakh, indent: true },
-                  { label: "Дансны авлага", code: "1210", amount: t.sankhuuBaidal.dansniiAvlaga, indent: true },
-                  { label: "Хасагдах НӨАТ", code: "1220", amount: t.sankhuuBaidal.khasagdakhNoat, indent: true },
-                  { label: "1.2 Эргэлтийн бус хөрөнгө (Үндсэн хөрөнгө)", code: "1510", amount: t.sankhuuBaidal.undsenKhurungu, bold: true },
-                  { label: "НИЙТ ХӨРӨНГӨ", code: "", amount: t.sankhuuBaidal.niitKhurungu, total: true },
-                  { section: "2. ӨР ТӨЛБӨР БА ЭЗДИЙН ӨМЧ", code: "", amount: null },
-                  { label: "2.1 Богино хугацаат өр төлбөр", code: "", amount: t.sankhuuBaidal.boginoUglug, bold: true },
-                  { label: "Дансны өглөг", code: "2010", amount: t.sankhuuBaidal.dansniiUglug, indent: true },
-                  { label: "Цалингийн өглөг", code: "2110", amount: t.sankhuuBaidal.tsalinUglug, indent: true },
-                  { label: "НӨАТ-ын өглөг", code: "2210", amount: t.sankhuuBaidal.noatUglug, indent: true },
-                  { label: "НДШ-ийн өглөг", code: "2220", amount: t.sankhuuBaidal.ndshUglug, indent: true },
-                  { label: "ХХОАТ-ын өглөг", code: "2230", amount: t.sankhuuBaidal.hhoatUglug, indent: true },
-                  { label: "2.2 Урт хугацаат өр төлбөр", code: "2510", amount: t.sankhuuBaidal.urtUglug, bold: true },
-                  { label: "2.3 Эздийн өмч", code: "", amount: t.sankhuuBaidal.niitUmch, bold: true },
-                  { label: "Эхний / Хувь нийлүүлсэн өмч", code: "3010", amount: t.sankhuuBaidal.khuviNiiluulsenUmch, indent: true },
-                  { label: "Хуримтлагдсан ашиг (тайлант үе ороод)", code: "3410", amount: t.sankhuuBaidal.khurimtlagdsanAshig, indent: true },
-                  { label: "НИЙТ ӨР ТӨЛБӨР БА ЭЗДИЙН ӨМЧ", code: "", amount: t.sankhuuBaidal.niitUrUmch, total: true },
+                  { section: "1. ХӨРӨНГӨ" },
+                  { code: "1.1", label: "ЭРГЭЛТИЙН ХӨРӨНГӨ", v1: t.sankhuuBaidal.ekhnii.ergeltiinKhurungu, v2: t.sankhuuBaidal.etssiin.ergeltiinKhurungu, bold: true },
+                  { code: "1.1.1", label: "Мөнгө, түүнтэй адилтгах хөрөнгө (1010, 1020)", v1: t.sankhuuBaidal.ekhnii.mungu, v2: t.sankhuuBaidal.etssiin.mungu, indent: true },
+                  { code: "1.1.2", label: "Дансны болон татварын авлага (1210, 1220)", v1: t.sankhuuBaidal.ekhnii.avlaga, v2: t.sankhuuBaidal.etssiin.avlaga, indent: true },
+                  { code: "1.1.3", label: "Бараа материал (1310)", v1: t.sankhuuBaidal.ekhnii.baraa, v2: t.sankhuuBaidal.etssiin.baraa, indent: true },
+                  { code: "1.1.4", label: "Урьдчилж төлсөн зардал / тооцоо (1410)", v1: t.sankhuuBaidal.ekhnii.urdchiljTulsun, v2: t.sankhuuBaidal.etssiin.urdchiljTulsun, indent: true },
+                  { code: "1.2", label: "ЭРГЭЛТИЙН БУС ХӨРӨНГӨ", v1: t.sankhuuBaidal.ekhnii.ergeltiinBusKhurungu, v2: t.sankhuuBaidal.etssiin.ergeltiinBusKhurungu, bold: true },
+                  { code: "1.2.1", label: "Үндсэн хөрөнгө — цэвэр дүн (1510 − 1520)", v1: t.sankhuuBaidal.ekhnii.undsenKhurungu, v2: t.sankhuuBaidal.etssiin.undsenKhurungu, indent: true },
+                  { code: "1.2.2", label: "Биет бус ба урт хугацаат хөрөнгө (1610)", v1: t.sankhuuBaidal.ekhnii.bietBusKhurungu, v2: t.sankhuuBaidal.etssiin.bietBusKhurungu, indent: true },
+                  { code: "1.3", label: "НИЙТ ХӨРӨНГӨ", v1: t.sankhuuBaidal.ekhnii.niitKhurungu, v2: t.sankhuuBaidal.etssiin.niitKhurungu, total: true },
+                  { section: "2. ӨР ТӨЛБӨР БА ЭЗДИЙН ӨМЧ" },
+                  { code: "2.1", label: "БОГИНО ХУГАЦААТ ӨР ТӨЛБӨР", v1: t.sankhuuBaidal.ekhnii.boginoUglug, v2: t.sankhuuBaidal.etssiin.boginoUglug, bold: true },
+                  { code: "2.1.1", label: "Дансны өглөг (2010)", v1: t.sankhuuBaidal.ekhnii.dansniiUglug, v2: t.sankhuuBaidal.etssiin.dansniiUglug, indent: true },
+                  { code: "2.1.2", label: "Цалингийн өглөг (2110)", v1: t.sankhuuBaidal.ekhnii.tsalinUglug, v2: t.sankhuuBaidal.etssiin.tsalinUglug, indent: true },
+                  { code: "2.1.3", label: "Татвар, НДШ-ийн өглөг (2210–2230)", v1: t.sankhuuBaidal.ekhnii.tatvarUglug, v2: t.sankhuuBaidal.etssiin.tatvarUglug, indent: true },
+                  { code: "2.1.4", label: "Урьдчилж орсон орлого (2310)", v1: t.sankhuuBaidal.ekhnii.urdchiljOrson, v2: t.sankhuuBaidal.etssiin.urdchiljOrson, indent: true },
+                  { code: "2.2", label: "УРТ ХУГАЦААТ ӨР ТӨЛБӨР (2510)", v1: t.sankhuuBaidal.ekhnii.urtUglug, v2: t.sankhuuBaidal.etssiin.urtUglug, bold: true },
+                  { code: "2.3", label: "ЭЗДИЙН ӨМЧ", v1: t.sankhuuBaidal.ekhnii.niitUmch, v2: t.sankhuuBaidal.etssiin.niitUmch, bold: true },
+                  { code: "2.3.1", label: "Хувь нийлүүлсэн хөрөнгө / Эхний өмч (3010)", v1: t.sankhuuBaidal.ekhnii.khuviNiiluulsen, v2: t.sankhuuBaidal.etssiin.khuviNiiluulsen, indent: true },
+                  { code: "2.3.2", label: "Дахин үнэлгээний болон бусад нөөц (3210)", v1: t.sankhuuBaidal.ekhnii.nuuts, v2: t.sankhuuBaidal.etssiin.nuuts, indent: true },
+                  { code: "2.3.3", label: "Хуримтлагдсан ашиг (алдагдал)", v1: t.sankhuuBaidal.ekhnii.khurimtlagdsanAshig, v2: t.sankhuuBaidal.etssiin.khurimtlagdsanAshig, indent: true },
+                  { code: "2.4", label: "НИЙТ ӨР ТӨЛБӨР БА ЭЗДИЙН ӨМЧ", v1: t.sankhuuBaidal.ekhnii.niitUrUmch, v2: t.sankhuuBaidal.etssiin.niitUrUmch, total: true },
                 ]}
               />
             )}
 
             {activeTab === "odt" && (
-              <StatementTable
-                title="ОРЛОГЫН ДЭЛГЭРЭНГҮЙ ТАЙЛАН (ОДТ-2)"
-                subtitle={`Тайлант хугацаа: ${dateRange[0]} — ${dateRange[1]}`}
+              <ComparativeStatement
+                formCode="Маягт ОДТ-2"
+                title="ОРЛОГЫН ДЭЛГЭРЭНГҮЙ ТАЙЛАН"
+                org={data?.baiguullaga}
+                dateRange={dateRange}
+                col1="Өмнөх хуримтлагдсан"
+                col2="Тайлант үе"
                 rows={[
-                  { label: "Борлуулалт, үйлчилгээний орлого", code: "4010", amount: t.orlogoDelgerengui.borluulaltOrlogo, bold: true },
-                  { label: "Үйл ажиллагааны зардал", code: "5010", amount: -t.orlogoDelgerengui.uilAjillagaaZardal, indent: true },
-                  { label: "Цалингийн зардал", code: "5110", amount: -t.orlogoDelgerengui.tsalinZardal, indent: true },
-                  { label: "Ажил олгогчийн НДШ-ийн зардал", code: "5120", amount: -t.orlogoDelgerengui.ndshZardal, indent: true },
-                  { label: "Нийт үйл ажиллагааны зардал", code: "", amount: -t.orlogoDelgerengui.niitZardal, bold: true },
-                  { label: "Татвар төлөхийн өмнөх ашиг (алдагдал)", code: "", amount: t.orlogoDelgerengui.tatvariinUmnukhAshig, bold: true },
-                  { label: "Орлогын албан татварын зардал", code: "5210", amount: -t.orlogoDelgerengui.orlogiinTatvar, indent: true },
-                  { label: "ТАЙЛАНТ ҮЕИЙН ЦЭВЭР АШИГ (АЛДАГДАЛ)", code: "", amount: t.orlogoDelgerengui.tseverAshig, total: true },
+                  { code: "1", label: "Борлуулалт, үйлчилгээний орлого (4010)", v1: t.orlogoDelgerengui.omnoh.borluulaltOrlogo, v2: t.orlogoDelgerengui.tailant.borluulaltOrlogo, bold: true },
+                  { code: "2", label: "Борлуулалт, үйлчилгээний өртөг (5010)", v1: -t.orlogoDelgerengui.omnoh.borluulaltUrtug, v2: -t.orlogoDelgerengui.tailant.borluulaltUrtug, indent: true },
+                  { code: "3", label: "НИЙТ АШИГ (АЛДАГДАЛ)", v1: t.orlogoDelgerengui.omnoh.niitAshig, v2: t.orlogoDelgerengui.tailant.niitAshig, bold: true },
+                  { code: "4", label: "Хүү, торгууль, бусад орлого (4110)", v1: t.orlogoDelgerengui.omnoh.busadOrlogo, v2: t.orlogoDelgerengui.tailant.busadOrlogo, indent: true },
+                  { code: "5", label: "Ашиглалт, засвар үйлчилгээний зардал (5020)", v1: -t.orlogoDelgerengui.omnoh.ashiglaltZardal, v2: -t.orlogoDelgerengui.tailant.ashiglaltZardal, indent: true },
+                  { code: "6", label: "Цалингийн зардал (5110)", v1: -t.orlogoDelgerengui.omnoh.tsalinZardal, v2: -t.orlogoDelgerengui.tailant.tsalinZardal, indent: true },
+                  { code: "7", label: "Ажил олгогчийн НДШ-ийн зардал (5120)", v1: -t.orlogoDelgerengui.omnoh.ndshZardal, v2: -t.orlogoDelgerengui.tailant.ndshZardal, indent: true },
+                  { code: "8", label: "Элэгдлийн зардал (5130)", v1: -t.orlogoDelgerengui.omnoh.elegdelZardal, v2: -t.orlogoDelgerengui.tailant.elegdelZardal, indent: true },
+                  { code: "9", label: "Ерөнхий ба удирдлагын зардал (5140)", v1: -t.orlogoDelgerengui.omnoh.udirdlagaZardal, v2: -t.orlogoDelgerengui.tailant.udirdlagaZardal, indent: true },
+                  { code: "10", label: "Татвар төлөхийн өмнөх ашиг (алдагдал)", v1: t.orlogoDelgerengui.omnoh.tatvariinUmnukh, v2: t.orlogoDelgerengui.tailant.tatvariinUmnukh, bold: true },
+                  { code: "11", label: "Орлогын албан татварын зардал (5210)", v1: -t.orlogoDelgerengui.omnoh.orlogiinTatvar, v2: -t.orlogoDelgerengui.tailant.orlogiinTatvar, indent: true },
+                  { code: "12", label: "ТАЙЛАНТ ҮЕИЙН ЦЭВЭР АШИГ (АЛДАГДАЛ)", v1: t.orlogoDelgerengui.omnoh.tseverAshig, v2: t.orlogoDelgerengui.tailant.tseverAshig, total: true },
                 ]}
               />
             )}
 
             {activeTab === "mgt" && (
-              <StatementTable
-                title="МӨНГӨН ГҮЙЛГЭЭНИЙ ТАЙЛАН (МГТ-3)"
-                subtitle={`Тайлант хугацаа: ${dateRange[0]} — ${dateRange[1]}`}
+              <ComparativeStatement
+                formCode="Маягт МГТ-3"
+                title="МӨНГӨН ГҮЙЛГЭЭНИЙ ТАЙЛАН"
+                org={data?.baiguullaga}
+                dateRange={dateRange}
+                col1="Орлого / Өсөлт"
+                col2="Цэвэр дүн (₮)"
                 rows={[
-                  { section: "1. ҮНДСЭН ҮЙЛ АЖИЛЛАГААНЫ МӨНГӨН ГҮЙЛГЭЭ", code: "", amount: null },
-                  { label: "Үндсэн үйл ажиллагааны мөнгөн орлого", code: "", amount: t.mungunGuilgee.undsenOrlogo, indent: true },
-                  { label: "Үндсэн үйл ажиллагааны мөнгөн зарлага", code: "", amount: -t.mungunGuilgee.undsenZarlaga, indent: true },
-                  { label: "Үндсэн үйл ажиллагааны цэвэр мөнгөн гүйлгээ", code: "", amount: t.mungunGuilgee.undsenTsever, bold: true },
-                  { label: "2. ХӨРӨНГӨ ОРУУЛАЛТЫН ҮЙЛ АЖИЛЛАГААНЫ ЦЭВЭР МӨНГӨН ГҮЙЛГЭЭ", code: "1510", amount: t.mungunGuilgee.khurunguOruulalt, bold: true },
-                  { label: "3. САНХҮҮГИЙН ҮЙЛ АЖИЛЛАГААНЫ ЦЭВЭР МӨНГӨН ГҮЙЛГЭЭ", code: "2510/3010", amount: t.mungunGuilgee.sankhuugiinUil, bold: true },
-                  { label: "Тайлант үеийн цэвэр мөнгөн гүйлгээ", code: "", amount: t.mungunGuilgee.tseverMungunGuilgee, bold: true },
-                  { label: "Мөнгөн хөрөнгийн эхний үлдэгдэл", code: "", amount: t.mungunGuilgee.ekhniiMungu },
-                  { label: "МӨНГӨН ХӨРӨНГИЙН ЭЦСИЙН ҮЛДЭГДЭЛ", code: "1010+1020", amount: t.mungunGuilgee.etssiinMungu, total: true },
+                  { section: "1. ҮНДСЭН ҮЙЛ АЖИЛЛАГААНЫ МӨНГӨН ГҮЙЛГЭЭ" },
+                  { code: "1.1", label: "Үндсэн үйл ажиллагааны мөнгөн орлого", v1: t.mungunGuilgee.undsenOrlogo, v2: t.mungunGuilgee.undsenOrlogo, indent: true },
+                  { code: "1.2", label: "Үндсэн үйл ажиллагааны мөнгөн зарлага", v1: 0, v2: -t.mungunGuilgee.undsenZarlaga, indent: true },
+                  { code: "1.3", label: "Үндсэн үйл ажиллагааны цэвэр мөнгөн гүйлгээ", v1: t.mungunGuilgee.undsenOrlogo, v2: t.mungunGuilgee.undsenTsever, bold: true },
+                  { section: "2. ХӨРӨНГӨ ОРУУЛАЛТЫН ҮЙЛ АЖИЛЛАГААНЫ МӨНГӨН ГҮЙЛГЭЭ" },
+                  { code: "2.1", label: "Үндсэн хөрөнгө борлуулсан / худалдан авсан", v1: t.mungunGuilgee.khurunguOrlogo, v2: t.mungunGuilgee.khurunguTsever, bold: true },
+                  { section: "3. САНХҮҮГИЙН ҮЙЛ АЖИЛЛАГААНЫ МӨНГӨН ГҮЙЛГЭЭ" },
+                  { code: "3.1", label: "Зээл, өмч, ногдол ашгийн мөнгөн гүйлгээ", v1: t.mungunGuilgee.sankhuuOrlogo, v2: t.mungunGuilgee.sankhuuTsever, bold: true },
+                  { code: "4", label: "Бүх цэвэр мөнгөн гүйлгээ (1 + 2 + 3)", v1: t.mungunGuilgee.undsenOrlogo + t.mungunGuilgee.khurunguOrlogo + t.mungunGuilgee.sankhuuOrlogo, v2: t.mungunGuilgee.tseverMungunGuilgee, bold: true },
+                  { code: "5", label: "Мөнгө, түүнтэй адилтгах хөрөнгийн эхний үлдэгдэл", v1: t.mungunGuilgee.ekhniiMungu, v2: t.mungunGuilgee.ekhniiMungu },
+                  { code: "6", label: "МӨНГӨН ХӨРӨНГИЙН ЭЦСИЙН ҮЛДЭГДэл", v1: 0, v2: t.mungunGuilgee.etssiinMungu, total: true },
                 ]}
               />
             )}
 
             {activeTab === "uut" && (
-              <StatementTable
-                title="ӨМЧИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН (ӨӨТ-4)"
-                subtitle={`Тайлант хугацаа: ${dateRange[0]} — ${dateRange[1]}`}
-                rows={[
-                  { label: "Эхний үлдэгдэл — Хувь нийлүүлсэн / Эздийн өмч", code: "3010", amount: t.umchiinUurchlult.ekhniiKhuviUmch },
-                  { label: "Эхний үлдэгдэл — Хуримтлагдсан ашиг", code: "3410", amount: t.umchiinUurchlult.ekhniiKhurimtlagdsan },
-                  { label: "Тайлант үеийн эхний нийт эздийн өмч", code: "", amount: t.umchiinUurchlult.ekhniiNiitUmch, bold: true },
-                  { label: "Нэмж оруулсан / эхний үлдэгдлийн өөрчлөлт", code: "3010", amount: t.umchiinUurchlult.khugatsaaniiNemeltUmch, indent: true },
-                  { label: "Тайлант үеийн цэвэр ашиг (алдагдал)", code: "", amount: t.umchiinUurchlult.tseverAshig, indent: true },
-                  { label: "ТАЙЛАНТ ҮЕИЙН ЭЦСИЙН НИЙТ ЭЗДИЙН ӨМЧ", code: "", amount: t.umchiinUurchlult.etssiinNiitUmch, total: true },
-                ]}
-              />
+              <div>
+                <OfficialHeader
+                  formCode="Маягт ӨӨТ-4"
+                  title="ӨМЧИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН"
+                  org={data?.baiguullaga}
+                  dateRange={dateRange}
+                />
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-[color:var(--ctl-border)] text-[color:var(--muted-text)]">
+                        <th className="py-2.5 px-3 text-left">Үзүүлэлт</th>
+                        <th className="py-2.5 px-3 text-right">Хувь нийлүүлсэн хөрөнгө</th>
+                        <th className="py-2.5 px-3 text-right">Дахин үнэлгээ / Нөөц</th>
+                        <th className="py-2.5 px-3 text-right">Хуримтлагдсан ашиг</th>
+                        <th className="py-2.5 px-3 text-right">Нийт эздийн өмч</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[
+                        { label: "Тайлант үеийн эхний үлдэгдэл", row: t.umchiinUurchlult.ekhnii, bold: true },
+                        { label: "Өмч болон нөөцийн нэмэлт өөрчлөлт", row: t.umchiinUurchlult.nemelt },
+                        { label: "Тайлант үеийн цэвэр ашиг (алдагдал)", row: t.umchiinUurchlult.tseverAshig },
+                        { label: "Зарласан ногдол ашиг", row: t.umchiinUurchlult.nogdolAshig },
+                        { label: "Тайлант үеийн эцсийн үлдэгдэл", row: t.umchiinUurchlult.etssiin, total: true },
+                      ].map((item, idx) => (
+                        <tr
+                          key={idx}
+                          className={`border-b border-[color:var(--ctl-border)]/40 ${
+                            item.total
+                              ? "bg-emerald-500/10 font-bold"
+                              : item.bold
+                                ? "font-semibold"
+                                : ""
+                          }`}
+                        >
+                          <td className="py-2.5 px-3">{item.label}</td>
+                          <td className="py-2.5 px-3 text-right tabular-nums">{num(item.row.capital)}</td>
+                          <td className="py-2.5 px-3 text-right tabular-nums">{num(item.row.reserve)}</td>
+                          <td className="py-2.5 px-3 text-right tabular-nums">{num(item.row.retained)}</td>
+                          <td className="py-2.5 px-3 text-right tabular-nums">{num(item.row.niit)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <OfficialSignatures />
+              </div>
             )}
 
             {activeTab === "tovchoo" && (
               <div className="overflow-x-auto">
                 <h2 className="text-base font-bold text-[color:var(--panel-text)] mb-3">
-                  Дансны товчоо ({dateRange[0]} — {dateRange[1]})
+                  Дансны товчоо ({dateRange[0]} — {dateRange[1]}) — мөр дээр дарж хуулга харах
                 </h2>
                 <table className="w-full text-xs border-collapse">
                   <thead>
@@ -582,16 +730,23 @@ export default function Sankhuu4TailanPage() {
                   </thead>
                   <tbody>
                     {data.dansniiTovchoo.map((r) => (
-                      <tr key={r.dans} className="border-b border-[color:var(--ctl-border)]/50 hover:bg-[color:var(--surface-hover)]">
-                        <td className="py-2 px-2 font-medium text-[color:var(--panel-text)]">
+                      <tr
+                        key={r.dans}
+                        onClick={() => {
+                          setSelectedDans(r.dans);
+                          setActiveTab("khuulga");
+                        }}
+                        className="border-b border-[color:var(--ctl-border)]/50 hover:bg-[color:var(--surface-hover)] cursor-pointer"
+                      >
+                        <td className="py-2 px-2 font-medium text-emerald-700 dark:text-emerald-300">
                           {r.dans} · {r.ner}
                         </td>
-                        <td className="py-2 px-2 text-right tabular-nums">{formatNumber(r.ekhniiDebet, 2)}</td>
-                        <td className="py-2 px-2 text-right tabular-nums">{formatNumber(r.ekhniiKredit, 2)}</td>
-                        <td className="py-2 px-2 text-right tabular-nums">{formatNumber(r.guilgeeDebet, 2)}</td>
-                        <td className="py-2 px-2 text-right tabular-nums">{formatNumber(r.guilgeeKredit, 2)}</td>
-                        <td className="py-2 px-2 text-right tabular-nums font-semibold">{formatNumber(r.etssiinDebet, 2)}</td>
-                        <td className="py-2 px-2 text-right tabular-nums font-semibold">{formatNumber(r.etssiinKredit, 2)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums">{num(r.ekhniiDebet)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums">{num(r.ekhniiKredit)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums">{num(r.guilgeeDebet)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums">{num(r.guilgeeKredit)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums font-semibold">{num(r.etssiinDebet)}</td>
+                        <td className="py-2 px-2 text-right tabular-nums font-semibold">{num(r.etssiinKredit)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -615,7 +770,7 @@ export default function Sankhuu4TailanPage() {
                       <th className="py-2.5 px-2 text-right">Кредит</th>
                       <th className="py-2.5 px-2 text-left">Утга</th>
                       <th className="py-2.5 px-2 text-center">Эх</th>
-                      <th className="py-2.5 px-2 text-right">Үйлдэл</th>
+                      <th className="py-2.5 px-2 text-right"></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -643,10 +798,10 @@ export default function Sankhuu4TailanPage() {
                               {m.dans} · {m.ner}
                             </td>
                             <td className="py-2 px-2 text-right tabular-nums">
-                              {m.debet > 0 ? formatNumber(m.debet, 2) : ""}
+                              {m.debet > 0 ? num(m.debet) : ""}
                             </td>
                             <td className="py-2 px-2 text-right tabular-nums">
-                              {m.kredit > 0 ? formatNumber(m.kredit, 2) : ""}
+                              {m.kredit > 0 ? num(m.kredit) : ""}
                             </td>
                             <td className="py-2 px-2">{idx === 0 ? entry.tailbar : ""}</td>
                             <td className="py-2 px-2 text-center">
@@ -676,6 +831,67 @@ export default function Sankhuu4TailanPage() {
                 </table>
               </div>
             )}
+
+            {activeTab === "khuulga" && (
+              <div className="overflow-x-auto">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <h2 className="text-base font-bold text-[color:var(--panel-text)]">
+                    Дансны хуулга
+                  </h2>
+                  <select
+                    value={selectedDans}
+                    onChange={(e) => setSelectedDans(e.target.value)}
+                    className="rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-1.5 text-xs font-medium"
+                  >
+                    {Object.entries(data.dansuud).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {k} · {v.ner}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-[color:var(--ctl-border)] text-[color:var(--muted-text)]">
+                      <th className="py-2.5 px-2 text-left">Огноо</th>
+                      <th className="py-2.5 px-2 text-left">Баримт</th>
+                      <th className="py-2.5 px-2 text-left">Харилцагч</th>
+                      <th className="py-2.5 px-2 text-left">Харьцах данс</th>
+                      <th className="py-2.5 px-2 text-left">Утга</th>
+                      <th className="py-2.5 px-2 text-right">Дебет</th>
+                      <th className="py-2.5 px-2 text-right">Кредит</th>
+                      <th className="py-2.5 px-2 text-right">Үлдэгдэл (Дт − Кт)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-[color:var(--ctl-border)]/40 bg-black/[0.02] dark:bg-white/[0.02] font-semibold">
+                      <td colSpan={7} className="py-2 px-2">Эхний үлдэгдэл</td>
+                      <td className="py-2 px-2 text-right tabular-nums">{num(ledgerData.ekhnii)}</td>
+                    </tr>
+                    {ledgerData.rows.map((r, i) => (
+                      <tr key={`${r.id}-${i}`} className="border-b border-[color:var(--ctl-border)]/40">
+                        <td className="py-2 px-2 whitespace-nowrap">{r.ognoo}</td>
+                        <td className="py-2 px-2 whitespace-nowrap font-medium">{r.barimtDugaar}</td>
+                        <td className="py-2 px-2">{r.khariltsagch}</td>
+                        <td className="py-2 px-2">{r.contra}</td>
+                        <td className="py-2 px-2">{r.tailbar}</td>
+                        <td className="py-2 px-2 text-right tabular-nums">{r.dt > 0 ? num(r.dt) : ""}</td>
+                        <td className="py-2 px-2 text-right tabular-nums">{r.kt > 0 ? num(r.kt) : ""}</td>
+                        <td className="py-2 px-2 text-right tabular-nums font-semibold">{num(r.uldegdel)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-emerald-500/10 font-bold">
+                      <td colSpan={5} className="py-2.5 px-2">Хөл дүн</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums">{num(ledgerData.niitDt)}</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums">{num(ledgerData.niitKt)}</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums">{num(ledgerData.etssiin)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
           </>
         )}
       </section>
@@ -684,7 +900,7 @@ export default function Sankhuu4TailanPage() {
       {modalOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-lg rounded-2xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] p-5 shadow-2xl">
+            <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] p-5 shadow-2xl">
               <div className="flex items-center justify-between border-b border-[color:var(--ctl-border)] pb-3 mb-4">
                 <h3 className="text-base font-bold text-[color:var(--panel-text)]">
                   Журналын гүйлгээ бүртгэх
@@ -764,52 +980,136 @@ export default function Sankhuu4TailanPage() {
                   </div>
                 )}
 
-                {showCash && (
-                  <div>
-                    <label className="block font-semibold mb-1">
-                      {form.turul === "transfer" ? "Мөнгө гарах данс" : "Мөнгөн хөрөнгийн данс"}
-                    </label>
-                    <select
-                      value={form.mungunDans}
-                      onChange={(e) => setForm({ ...form, mungunDans: e.target.value })}
-                      className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
-                    >
-                      <option value="1020">1020 · Харилцах данс</option>
-                      <option value="1010">1010 · Касс</option>
-                    </select>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold mb-1">Нийт дүн (₮)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      required
-                      value={form.niitDun}
-                      onChange={(e) => setForm({ ...form, niitDun: e.target.value })}
-                      className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3 py-2"
-                    />
-                  </div>
-                  {showVat && (
-                    <div>
-                      <label className="block font-semibold mb-1">НӨАТ-ын горим</label>
-                      <select
-                        value={form.noatGorim}
-                        onChange={(e) => setForm({ ...form, noatGorim: e.target.value })}
-                        className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
+                {form.turul === "manual" ? (
+                  <div className="space-y-2 rounded-xl border border-[color:var(--ctl-border)] p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold">Давхар бичилтийн мөрүүд (Дт = Кт)</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setManualLines([...manualLines, { dans: "1020", debet: "", kredit: "" }])
+                        }
+                        className="text-emerald-600 font-semibold"
                       >
-                        {Object.entries(VAT_LABELS).map(([k, v]) => (
-                          <option key={k} value={k}>
-                            {v}
-                          </option>
-                        ))}
-                      </select>
+                        + Мөр нэмэх
+                      </button>
                     </div>
-                  )}
-                </div>
+                    {manualLines.map((line, i) => (
+                      <div key={i} className="grid grid-cols-12 gap-2 items-center">
+                        <select
+                          value={line.dans}
+                          onChange={(e) =>
+                            setManualLines(
+                              manualLines.map((l, idx) =>
+                                idx === i ? { ...l, dans: e.target.value } : l,
+                              ),
+                            )
+                          }
+                          className="col-span-6 rounded-lg border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-2 py-1.5"
+                        >
+                          {data &&
+                            Object.entries(data.dansuud).map(([k, v]) => (
+                              <option key={k} value={k}>
+                                {k} · {v.ner}
+                              </option>
+                            ))}
+                        </select>
+                        <input
+                          type="number"
+                          placeholder="Дебет"
+                          value={line.debet}
+                          onChange={(e) =>
+                            setManualLines(
+                              manualLines.map((l, idx) =>
+                                idx === i ? { ...l, debet: e.target.value } : l,
+                              ),
+                            )
+                          }
+                          className="col-span-3 rounded-lg border border-[color:var(--ctl-border)] bg-transparent px-2 py-1.5 text-right"
+                        />
+                        <input
+                          type="number"
+                          placeholder="Кредит"
+                          value={line.kredit}
+                          onChange={(e) =>
+                            setManualLines(
+                              manualLines.map((l, idx) =>
+                                idx === i ? { ...l, kredit: e.target.value } : l,
+                              ),
+                            )
+                          }
+                          className="col-span-3 rounded-lg border border-[color:var(--ctl-border)] bg-transparent px-2 py-1.5 text-right"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    {showCash && (
+                      <div>
+                        <label className="block font-semibold mb-1">
+                          {form.turul === "transfer" ? "Мөнгө гарах данс" : "Мөнгөн хөрөнгийн данс"}
+                        </label>
+                        <select
+                          value={form.mungunDans}
+                          onChange={(e) => setForm({ ...form, mungunDans: e.target.value })}
+                          className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
+                        >
+                          <option value="1020">1020 · Харилцах данс</option>
+                          <option value="1010">1010 · Касс</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {(form.turul === "expense" || form.turul === "bill") && (
+                      <div>
+                        <label className="block font-semibold mb-1">Зардлын данс</label>
+                        <select
+                          value={form.zardalDans}
+                          onChange={(e) => setForm({ ...form, zardalDans: e.target.value })}
+                          className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
+                        >
+                          <option value="5010">5010 · Борлуулалт, үйлчилгээний өртөг</option>
+                          <option value="5020">5020 · Ашиглалт, засвар үйлчилгээний зардал</option>
+                          <option value="5130">5130 · Элэгдлийн зардал</option>
+                          <option value="5140">5140 · Ерөнхий ба удирдлагын зардал</option>
+                          <option value="5210">5210 · Орлогын татварын зардал</option>
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-semibold mb-1">Нийт дүн (₮)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.01"
+                          required
+                          value={form.niitDun}
+                          onChange={(e) => setForm({ ...form, niitDun: e.target.value })}
+                          className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3 py-2"
+                        />
+                      </div>
+                      {showVat && (
+                        <div>
+                          <label className="block font-semibold mb-1">НӨАТ-ын горим</label>
+                          <select
+                            value={form.noatGorim}
+                            onChange={(e) => setForm({ ...form, noatGorim: e.target.value })}
+                            className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
+                          >
+                            {Object.entries(VAT_LABELS).map(([k, v]) => (
+                              <option key={k} value={k}>
+                                {v}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
 
                 <div>
                   <label className="block font-semibold mb-1">Гүйлгээний утга</label>
@@ -871,20 +1171,72 @@ function SummaryCard({
   );
 }
 
-function StatementTable({
+function OfficialHeader({
+  formCode,
   title,
-  subtitle,
+  org,
+  dateRange,
+  badge,
+}: {
+  formCode: string;
+  title: string;
+  org?: { ner: string; register: string; barilgaNer: string };
+  dateRange: [string, string];
+  badge?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-4 border-b border-[color:var(--ctl-border)] pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--muted-text)]">
+            Сангийн сайдын 2017 оны 347-р тушаал · {formCode}
+          </div>
+          <h2 className="text-base font-bold text-[color:var(--panel-text)] mt-0.5">{title}</h2>
+          <div className="text-xs text-[color:var(--muted-text)] mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
+            {org?.ner && <span>Байгууллага: <b>{org.ner}</b></span>}
+            {org?.register && <span>Регистр: <b>{org.register}</b></span>}
+            {org?.barilgaNer && <span>Барилга: <b>{org.barilgaNer}</b></span>}
+            <span>Хугацаа: <b>{dateRange[0]} — {dateRange[1]}</b></span>
+          </div>
+        </div>
+        {badge}
+      </div>
+    </div>
+  );
+}
+
+function OfficialSignatures() {
+  return (
+    <div className="mt-6 pt-4 border-t border-[color:var(--ctl-border)] grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[color:var(--muted-text)]">
+      <div>Дарга / Захирал: ________________________ / &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; /</div>
+      <div>Ерөнхий нягтлан бодогч: ________________ / &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; /</div>
+    </div>
+  );
+}
+
+function ComparativeStatement({
+  formCode,
+  title,
+  org,
+  dateRange,
+  col1,
+  col2,
   badge,
   rows,
 }: {
+  formCode: string;
   title: string;
-  subtitle: string;
+  org?: { ner: string; register: string; barilgaNer: string };
+  dateRange: [string, string];
+  col1: string;
+  col2: string;
   badge?: React.ReactNode;
   rows: {
     section?: string;
+    code?: string;
     label?: string;
-    code: string;
-    amount: number | null;
+    v1?: number;
+    v2?: number;
     indent?: boolean;
     bold?: boolean;
     total?: boolean;
@@ -892,20 +1244,21 @@ function StatementTable({
 }) {
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div>
-          <h2 className="text-base font-bold text-[color:var(--panel-text)]">{title}</h2>
-          <p className="text-xs text-[color:var(--muted-text)]">{subtitle}</p>
-        </div>
-        {badge}
-      </div>
+      <OfficialHeader
+        formCode={formCode}
+        title={title}
+        org={org}
+        dateRange={dateRange}
+        badge={badge}
+      />
       <div className="overflow-x-auto">
         <table className="w-full text-xs border-collapse">
           <thead>
             <tr className="border-b border-[color:var(--ctl-border)] text-[color:var(--muted-text)]">
+              <th className="py-2.5 px-3 text-center w-20">Мөр</th>
               <th className="py-2.5 px-3 text-left">Үзүүлэлт</th>
-              <th className="py-2.5 px-3 text-center w-28">Дансны код</th>
-              <th className="py-2.5 px-3 text-right w-44">Дүн (₮)</th>
+              <th className="py-2.5 px-3 text-right w-40">{col1}</th>
+              <th className="py-2.5 px-3 text-right w-40">{col2}</th>
             </tr>
           </thead>
           <tbody>
@@ -913,7 +1266,7 @@ function StatementTable({
               if (r.section) {
                 return (
                   <tr key={idx} className="bg-black/[0.03] dark:bg-white/[0.04]">
-                    <td colSpan={3} className="py-2 px-3 font-bold text-[color:var(--panel-text)]">
+                    <td colSpan={4} className="py-2 px-3 font-bold text-[color:var(--panel-text)]">
                       {r.section}
                     </td>
                   </tr>
@@ -930,10 +1283,13 @@ function StatementTable({
                         : ""
                   }`}
                 >
-                  <td className={`py-2.5 px-3 ${r.indent ? "pl-7" : ""}`}>{r.label}</td>
                   <td className="py-2.5 px-3 text-center text-[color:var(--muted-text)]">{r.code}</td>
+                  <td className={`py-2.5 px-3 ${r.indent ? "pl-7" : ""}`}>{r.label}</td>
                   <td className="py-2.5 px-3 text-right tabular-nums">
-                    {r.amount === null ? "" : formatNumber(r.amount, 2)}
+                    {r.v1 !== undefined ? num(r.v1) : ""}
+                  </td>
+                  <td className="py-2.5 px-3 text-right tabular-nums">
+                    {r.v2 !== undefined ? num(r.v2) : ""}
                   </td>
                 </tr>
               );
@@ -941,6 +1297,7 @@ function StatementTable({
           </tbody>
         </table>
       </div>
+      <OfficialSignatures />
     </div>
   );
 }
