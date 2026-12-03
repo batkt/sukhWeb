@@ -17,6 +17,7 @@ import uilchilgee from "@/lib/uilchilgee";
 import { openErrorOverlay } from "@/components/ui/ErrorOverlay";
 import formatNumber from "../../../../../tools/function/formatNumber";
 import { SUKH_TABS, SukhTabKey, SukhTailanView } from "./SukhTailanView";
+import { KHUV_KHUN_TABS, KhuvKhunTabKey, KhuvKhunTailanView } from "./KhuvKhunTailanView";
 import { useTulburFooterTotals } from "@/lib/useTulburFooterTotals";
 
 interface DansMeta {
@@ -177,7 +178,7 @@ export default function Sankhuu4TailanPage() {
     () => Array.from({ length: 6 }, (_, i) => currentYear + 1 - i),
     [currentYear],
   );
-  const [tailanZagvar, setTailanZagvar] = useState<"aan" | "sukh">("aan");
+  const [tailanZagvar, setTailanZagvar] = useState<"aan" | "sukh" | "khuvKhun">("aan");
   const [oroltsuulakhSukh, setOroltsuulakhSukh] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("sbt");
   const [selectedDans, setSelectedDans] = useState("1020");
@@ -421,6 +422,22 @@ export default function Sankhuu4TailanPage() {
               >
                 СӨХ
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTailanZagvar("khuvKhun");
+                  if (!KHUV_KHUN_TABS.some((tab) => tab.key === activeTab)) {
+                    setActiveTab("sbt");
+                  }
+                }}
+                className={`rounded-lg px-3 py-1.5 transition ${
+                  tailanZagvar === "khuvKhun"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-[color:var(--muted-text)] hover:text-[color:var(--panel-text)]"
+                }`}
+              >
+                Хувь хүн
+              </button>
             </div>
             <select
               aria-label="Тайлант жил"
@@ -454,7 +471,7 @@ export default function Sankhuu4TailanPage() {
             </button>
             <ExcelButton
               onClick={() => {
-                if (tailanZagvar === "sukh" && sukhExporterRef.current) {
+                if ((tailanZagvar === "sukh" || tailanZagvar === "khuvKhun") && sukhExporterRef.current) {
                   sukhExporterRef.current();
                 } else {
                   exportExcel();
@@ -503,7 +520,12 @@ export default function Sankhuu4TailanPage() {
 
       {/* Табууд */}
       <div className="flex flex-wrap gap-2 no-print">
-        {(tailanZagvar === "sukh" ? SUKH_TABS : TABS).map((tab) => {
+        {(tailanZagvar === "sukh"
+          ? SUKH_TABS
+          : tailanZagvar === "khuvKhun"
+            ? KHUV_KHUN_TABS
+            : TABS
+        ).map((tab) => {
           const active = activeTab === tab.key;
           return (
             <button
@@ -534,6 +556,17 @@ export default function Sankhuu4TailanPage() {
         ) : tailanZagvar === "sukh" ? (
           <SukhTailanView
             activeTab={(SUKH_TABS.some((tab) => tab.key === activeTab) ? activeTab : "sbt") as SukhTabKey}
+            tailan4={t}
+            residentSummary={residentSummary}
+            org={data?.baiguullaga}
+            dateRange={dateRange}
+            registerExporter={(fn) => {
+              sukhExporterRef.current = fn;
+            }}
+          />
+        ) : tailanZagvar === "khuvKhun" ? (
+          <KhuvKhunTailanView
+            activeTab={(KHUV_KHUN_TABS.some((tab) => tab.key === activeTab) ? activeTab : "sbt") as KhuvKhunTabKey}
             tailan4={t}
             residentSummary={residentSummary}
             org={data?.baiguullaga}
