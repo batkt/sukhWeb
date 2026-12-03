@@ -115,7 +115,7 @@ function buildInitialState(tailan4: any): SukhFormState {
       busadUrTulbur: [b1?.urtUglug || 0, b2?.urtUglug || 0],
       zasvariinSan: [b1?.nuuts || 0, b2?.nuuts || 0],
       busadSan: [b1?.khuviNiiluulsen || 0, b2?.khuviNiiluulsen || 0],
-      khurimtUrDun: [b1?.khurimtAshig || 0, b2?.khurimtAshig || 0],
+      khurimtUrDun: [b1?.khurimtlagdsanAshig || 0, b2?.khurimtlagdsanAshig || 0],
     },
     odt: {
       sukhTulburOrlogo: [o1?.borluulaltOrlogo || 0, o2?.borluulaltOrlogo || 0],

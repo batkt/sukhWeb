@@ -10,12 +10,10 @@ import {
   Printer,
   RefreshCw,
 } from "lucide-react";
-import FilterDatePicker from "@/components/ui/FilterDatePicker";
 import ExcelButton from "@/components/ui/ExcelButton";
 import { useBuilding } from "@/context/BuildingContext";
 import { useAuth } from "@/lib/useAuth";
 import uilchilgee from "@/lib/uilchilgee";
-import { getDefaultDateRange } from "@/lib/utils";
 import { openErrorOverlay } from "@/components/ui/ErrorOverlay";
 import formatNumber from "../../../../../tools/function/formatNumber";
 import { SUKH_TABS, SukhTabKey, SukhTailanView } from "./SukhTailanView";
@@ -168,7 +166,16 @@ export default function Sankhuu4TailanPage() {
   const { token, ajiltan } = useAuth();
   const { selectedBuildingId } = useBuilding();
 
-  const [dateRange, setDateRange] = useState<[string, string]>(() => getDefaultDateRange());
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState<number>(currentYear);
+  const dateRange = useMemo<[string, string]>(
+    () => [`${selectedYear}-01-01`, `${selectedYear}-12-31`],
+    [selectedYear],
+  );
+  const yearOptions = useMemo(
+    () => Array.from({ length: 6 }, (_, i) => currentYear + 1 - i),
+    [currentYear],
+  );
   const [tailanZagvar, setTailanZagvar] = useState<"aan" | "sukh">("aan");
   const [oroltsuulakhSukh, setOroltsuulakhSukh] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("sbt");
@@ -391,15 +398,18 @@ export default function Sankhuu4TailanPage() {
                 СӨХ
               </button>
             </div>
-            <FilterDatePicker
-              id="sankhuu-tailan-date"
-              value={dateRange}
-              onChange={(_d, mur) =>
-                setDateRange(mur?.[0] && mur?.[1] ? [mur[0], mur[1]] : getDefaultDateRange())
-              }
-              placeholder="Огноо сонгох"
-              className="w-full sm:w-[230px]"
-            />
+            <select
+              aria-label="Тайлант жил"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(Number(e.target.value))}
+              className="h-9 rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 text-xs font-semibold text-[color:var(--panel-text)]"
+            >
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y} он
+                </option>
+              ))}
+            </select>
             <label className="inline-flex items-center gap-1.5 rounded-xl border border-[color:var(--ctl-border)] px-3 py-2 text-xs text-[color:var(--panel-text)] cursor-pointer select-none">
               <input
                 type="checkbox"
