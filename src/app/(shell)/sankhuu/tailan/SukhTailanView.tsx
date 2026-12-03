@@ -278,27 +278,27 @@ export function SukhTailanView({
     ];
     const niitZardal: Pair = [
       o.tsalin[0] +
-        o.ndsh[0] +
-        o.tsakhilgaan[0] +
-        o.usDulaan[0] +
-        o.tseverlegee[0] +
-        o.kharuul[0] +
-        o.lift[0] +
-        o.ursgalZasvar[0] +
-        o.elegdel[0] +
-        o.bankShimtgel[0] +
-        o.busadZardal[0],
+      o.ndsh[0] +
+      o.tsakhilgaan[0] +
+      o.usDulaan[0] +
+      o.tseverlegee[0] +
+      o.kharuul[0] +
+      o.lift[0] +
+      o.ursgalZasvar[0] +
+      o.elegdel[0] +
+      o.bankShimtgel[0] +
+      o.busadZardal[0],
       o.tsalin[1] +
-        o.ndsh[1] +
-        o.tsakhilgaan[1] +
-        o.usDulaan[1] +
-        o.tseverlegee[1] +
-        o.kharuul[1] +
-        o.lift[1] +
-        o.ursgalZasvar[1] +
-        o.elegdel[1] +
-        o.bankShimtgel[1] +
-        o.busadZardal[1],
+      o.ndsh[1] +
+      o.tsakhilgaan[1] +
+      o.usDulaan[1] +
+      o.tseverlegee[1] +
+      o.kharuul[1] +
+      o.lift[1] +
+      o.ursgalZasvar[1] +
+      o.elegdel[1] +
+      o.bankShimtgel[1] +
+      o.busadZardal[1],
     ];
     const tseverUrDun: Pair = [niitOrlogo[0] - niitZardal[0], niitOrlogo[1] - niitZardal[1]];
 
@@ -528,9 +528,8 @@ export function SukhTailanView({
         {code}
       </td>
       <td
-        className={`border border-[color:var(--ctl-border)] py-1.5 px-3 ${
-          indentLevel === 2 ? "pl-10" : indentLevel === 1 ? "pl-7" : ""
-        }`}
+        className={`border border-[color:var(--ctl-border)] py-1.5 px-3 ${indentLevel === 2 ? "pl-10" : indentLevel === 1 ? "pl-7" : ""
+          }`}
       >
         {label}
       </td>
