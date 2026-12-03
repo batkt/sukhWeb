@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import {
   CheckCircle2,
@@ -18,6 +18,7 @@ import uilchilgee from "@/lib/uilchilgee";
 import { getDefaultDateRange } from "@/lib/utils";
 import { openErrorOverlay } from "@/components/ui/ErrorOverlay";
 import formatNumber from "../../../../../tools/function/formatNumber";
+import { SUKH_TABS, SukhTabKey, SukhTailanView } from "./SukhTailanView";
 
 interface DansMeta {
   ner: string;
@@ -144,7 +145,7 @@ interface SankhuuTailanResponse {
   tailan4: Tailan4Data;
 }
 
-type TabKey = "sbt" | "odt" | "mgt" | "uut" | "tovchoo" | "journal" | "khuulga";
+type TabKey = "sbt" | "odt" | "mgt" | "uut" | "tovchoo" | "journal" | "khuulga" | "todruulga";
 
 const TABS: { key: TabKey; label: string; code: string }[] = [
   { key: "sbt", label: "Санхүү байдлын тайлан", code: "СБТ-1" },
@@ -154,6 +155,7 @@ const TABS: { key: TabKey; label: string; code: string }[] = [
   { key: "tovchoo", label: "Дансны товчоо", code: "ТБ" },
   { key: "journal", label: "Ерөнхий журнал", code: "ЖУР" },
   { key: "khuulga", label: "Дансны хуулга", code: "ХУУ" },
+  { key: "todruulga", label: "Тодруулга тайлан", code: "ТОД" },
 ];
 
 const mungu = (v: number) => `${formatNumber(v || 0, 2)} ₮`;
@@ -167,11 +169,13 @@ export default function Sankhuu4TailanPage() {
   const { selectedBuildingId } = useBuilding();
 
   const [dateRange, setDateRange] = useState<[string, string]>(() => getDefaultDateRange());
+  const [tailanZagvar, setTailanZagvar] = useState<"aan" | "sukh">("aan");
   const [oroltsuulakhSukh, setOroltsuulakhSukh] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("sbt");
   const [selectedDans, setSelectedDans] = useState("1020");
   const [data, setData] = useState<SankhuuTailanResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const sukhExporterRef = useRef<(() => void) | null>(null);
 
   const barilgiinId =
     selectedBuildingId || ajiltan?.defaultBarilga || ajiltan?.barilguud?.[0] || "";
@@ -358,6 +362,35 @@ export default function Sankhuu4TailanPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setTailanZagvar("aan")}
+                className={`rounded-lg px-3 py-1.5 transition ${
+                  tailanZagvar === "aan"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-[color:var(--muted-text)] hover:text-[color:var(--panel-text)]"
+                }`}
+              >
+                ААН
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTailanZagvar("sukh");
+                  if (!SUKH_TABS.some((tab) => tab.key === activeTab)) {
+                    setActiveTab("sbt");
+                  }
+                }}
+                className={`rounded-lg px-3 py-1.5 transition ${
+                  tailanZagvar === "sukh"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-[color:var(--muted-text)] hover:text-[color:var(--panel-text)]"
+                }`}
+              >
+                СӨХ
+              </button>
+            </div>
             <FilterDatePicker
               id="sankhuu-tailan-date"
               value={dateRange}
@@ -385,7 +418,16 @@ export default function Sankhuu4TailanPage() {
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               Шинэчлэх
             </button>
-            <ExcelButton onClick={exportExcel} disabled={!data || loading} />
+            <ExcelButton
+              onClick={() => {
+                if (tailanZagvar === "sukh" && sukhExporterRef.current) {
+                  sukhExporterRef.current();
+                } else {
+                  exportExcel();
+                }
+              }}
+              disabled={!data || loading}
+            />
             <button
               type="button"
               onClick={() => window.print()}
@@ -427,13 +469,13 @@ export default function Sankhuu4TailanPage() {
 
       {/* Табууд */}
       <div className="flex flex-wrap gap-2 no-print">
-        {TABS.map((tab) => {
+        {(tailanZagvar === "sukh" ? SUKH_TABS : TABS).map((tab) => {
           const active = activeTab === tab.key;
           return (
             <button
               key={tab.key}
               type="button"
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => setActiveTab(tab.key as TabKey)}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                 active
                   ? "border-emerald-600 bg-emerald-600/15 text-emerald-700 dark:text-emerald-300"
@@ -455,6 +497,16 @@ export default function Sankhuu4TailanPage() {
           <div className="py-12 text-center text-sm text-[color:var(--muted-text)]">
             {loading ? "Уншиж байна..." : "Өгөгдөл олдсонгүй"}
           </div>
+        ) : tailanZagvar === "sukh" ? (
+          <SukhTailanView
+            activeTab={(SUKH_TABS.some((tab) => tab.key === activeTab) ? activeTab : "sbt") as SukhTabKey}
+            tailan4={t}
+            org={data?.baiguullaga}
+            dateRange={dateRange}
+            registerExporter={(fn) => {
+              sukhExporterRef.current = fn;
+            }}
+          />
         ) : (
           <>
             {activeTab === "sbt" && (
@@ -769,6 +821,208 @@ export default function Sankhuu4TailanPage() {
                     </tr>
                   </tfoot>
                 </table>
+              </div>
+            )}
+
+            {activeTab === "todruulga" && (
+              <div className="space-y-6">
+                <OfficialHeader
+                  formCode="Маягт ТОД"
+                  title="САНХҮҮГИЙН ТАЙЛАНГИЙН ТОДРУУЛГА"
+                  org={data?.baiguullaga}
+                  dateRange={dateRange}
+                />
+
+                {/* Тодруулга 1 */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold text-[color:var(--panel-text)] uppercase">
+                    1. Ерөнхий мэдээлэл ба нягтлан бодох бүртгэлийн бодлого
+                  </h3>
+                  <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+                    <tbody>
+                      <tr className="border-b border-[color:var(--ctl-border)]">
+                        <td className="py-2 px-3 font-medium w-1/3 bg-slate-50 dark:bg-white/[0.03]">Байгууллагын нэр</td>
+                        <td className="py-2 px-3">{data?.baiguullaga?.ner || "—"}</td>
+                      </tr>
+                      <tr className="border-b border-[color:var(--ctl-border)]">
+                        <td className="py-2 px-3 font-medium bg-slate-50 dark:bg-white/[0.03]">Регистрийн дугаар</td>
+                        <td className="py-2 px-3 tabular-nums">{data?.baiguullaga?.register || "—"}</td>
+                      </tr>
+                      <tr className="border-b border-[color:var(--ctl-border)]">
+                        <td className="py-2 px-3 font-medium bg-slate-50 dark:bg-white/[0.03]">Барилга / СӨХ</td>
+                        <td className="py-2 px-3">{data?.baiguullaga?.barilgaNer || "—"}</td>
+                      </tr>
+                      <tr className="border-b border-[color:var(--ctl-border)]">
+                        <td className="py-2 px-3 font-medium bg-slate-50 dark:bg-white/[0.03]">Тайлант хугацаа</td>
+                        <td className="py-2 px-3 tabular-nums">{dateRange[0]} — {dateRange[1]}</td>
+                      </tr>
+                      <tr className="border-b border-[color:var(--ctl-border)]">
+                        <td className="py-2 px-3 font-medium bg-slate-50 dark:bg-white/[0.03]">Тайлагналын валют ба суурь</td>
+                        <td className="py-2 px-3">Төгрөг (MNT) · Аккруэл суурь</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Тодруулга 2 */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold text-[color:var(--panel-text)] uppercase">
+                    2. Мөнгө, түүнтэй адилтгах хөрөнгийн тодруулга (1010, 1020)
+                  </h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+                      <thead>
+                        <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-left">Данс</th>
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right">Эхний үлдэгдэл</th>
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right">Орлого (Дт)</th>
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right">Зарлага (Кт)</th>
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right">Эцсийн үлдэгдэл</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.dansniiTovchoo
+                          .filter((d) => d.dans === "1010" || d.dans === "1020")
+                          .map((d) => (
+                            <tr key={d.dans} className="border-b border-[color:var(--ctl-border)]">
+                              <td className="border border-[color:var(--ctl-border)] py-2 px-3 font-medium">
+                                {d.dans} · {d.ner}
+                              </td>
+                              <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                                {num(d.ekhniiDebet - d.ekhniiKredit)}
+                              </td>
+                              <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                                {num(d.guilgeeDebet)}
+                              </td>
+                              <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                                {num(d.guilgeeKredit)}
+                              </td>
+                              <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
+                                {num(d.etssiinDebet - d.etssiinKredit)}
+                              </td>
+                            </tr>
+                          ))}
+                        <tr className="bg-emerald-500/10 font-bold">
+                          <td colSpan={4} className="border border-[color:var(--ctl-border)] py-2 px-3">
+                            Нийт мөнгөн хөрөнгө (СБТ-1 мөр 1.1.1)
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                            {num(t.sankhuuBaidal.etssiin.mungu)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Тодруулга 3 */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold text-[color:var(--panel-text)] uppercase">
+                    3. Авлага ба өглөгийн тодруулга
+                  </h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+                      <thead>
+                        <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-left">Үзүүлэлт</th>
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right">Эхний үлдэгдэл</th>
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right">Эцсийн үлдэгдэл</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3">
+                            Дансны болон бусад авлага (1210+1220) — нээлттэй {data.neeltteiAvlaga.length} бичилт
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                            {num(t.sankhuuBaidal.ekhnii.avlaga)}
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
+                            {num(t.sankhuuBaidal.etssiin.avlaga)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3">
+                            Дансны өглөг (2010) — нээлттэй {data.neeltteiUglug.length} бичилт
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                            {num(t.sankhuuBaidal.ekhnii.dansniiUglug)}
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
+                            {num(t.sankhuuBaidal.etssiin.dansniiUglug)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3">
+                            Цалингийн өглөг (2110)
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                            {num(t.sankhuuBaidal.ekhnii.tsalinUglug)}
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
+                            {num(t.sankhuuBaidal.etssiin.tsalinUglug)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3">
+                            Татвар, НДШ-ийн өглөг (2210–2230)
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                            {num(t.sankhuuBaidal.ekhnii.tatvarUglug)}
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
+                            {num(t.sankhuuBaidal.etssiin.tatvarUglug)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Тодруулга 4 */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold text-[color:var(--panel-text)] uppercase">
+                    4. Орлого, зардал ба тайлангийн тэнцлийн тодруулга
+                  </h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+                      <thead>
+                        <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-left">Үзүүлэлт</th>
+                          <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right">Дүн (₮)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3">Борлуулалт, үйлчилгээний орлого</td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                            {num(t.orlogoDelgerengui.tailant.borluulaltOrlogo)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3">Нийт үйл ажиллагааны зардал</td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                            {num(t.orlogoDelgerengui.tailant.niitUilZardal)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3">Тайлант үеийн цэвэр ашиг (алдагдал)</td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
+                            {num(t.orlogoDelgerengui.tailant.tseverAshig)}
+                          </td>
+                        </tr>
+                        <tr className="bg-emerald-500/10 font-bold">
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3">
+                            Нийт хөрөнгө / Нийт өр төлбөр + Эздийн өмч (Тэнцэл)
+                          </td>
+                          <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                            {num(t.sankhuuBaidal.etssiin.niitKhurungu)} / {num(t.sankhuuBaidal.etssiin.niitUrUmch)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             )}
           </>
