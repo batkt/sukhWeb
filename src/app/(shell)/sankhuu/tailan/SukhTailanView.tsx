@@ -91,7 +91,14 @@ const DEFAULT_TODRUULGA_ROWS = [
 
 const num = (v: number) => formatNumber(v || 0, 2);
 
-function buildInitialState(tailan4: any): SukhFormState {
+export interface ResidentSummary {
+  ekhniiAvlaga: number;
+  etssiinAvlaga: number;
+  niitTulukh: number;
+  niitTulsun: number;
+}
+
+function buildInitialState(tailan4: any, residentSummary?: ResidentSummary | null): SukhFormState {
   const b1 = tailan4?.sankhuuBaidal?.ekhnii;
   const b2 = tailan4?.sankhuuBaidal?.etssiin;
   const o1 = tailan4?.orlogoDelgerengui?.omnoh;
@@ -102,7 +109,9 @@ function buildInitialState(tailan4: any): SukhFormState {
   return {
     sbt: {
       mungu: [b1?.mungu || 0, b2?.mungu || 0],
-      orshinSuugchAvlaga: [b1?.avlaga || 0, b2?.avlaga || 0],
+      orshinSuugchAvlaga: residentSummary
+        ? [residentSummary.ekhniiAvlaga, residentSummary.etssiinAvlaga]
+        : [b1?.avlaga || 0, b2?.avlaga || 0],
       busadAvlaga: [0, 0],
       baraaMaterial: [b1?.baraa || 0, b2?.baraa || 0],
       urdchiljZardal: [b1?.urdchiljTulsun || 0, b2?.urdchiljTulsun || 0],
@@ -118,7 +127,10 @@ function buildInitialState(tailan4: any): SukhFormState {
       khurimtUrDun: [b1?.khurimtlagdsanAshig || 0, b2?.khurimtlagdsanAshig || 0],
     },
     odt: {
-      sukhTulburOrlogo: [o1?.borluulaltOrlogo || 0, o2?.borluulaltOrlogo || 0],
+      sukhTulburOrlogo: [
+        o1?.borluulaltOrlogo || 0,
+        residentSummary ? residentSummary.niitTulukh : o2?.borluulaltOrlogo || 0,
+      ],
       ashiglaltTulbur: [0, 0],
       zogsoolOrlogo: [0, 0],
       tureesOrlogo: [0, 0],
@@ -136,7 +148,7 @@ function buildInitialState(tailan4: any): SukhFormState {
       busadZardal: [o1?.udirdlagaZardal || 0, o2?.udirdlagaZardal || 0],
     },
     mgt: {
-      orshinSuugchAvsan: [0, m?.undsenOrlogo || 0],
+      orshinSuugchAvsan: [0, residentSummary ? residentSummary.niitTulsun : m?.undsenOrlogo || 0],
       tureesBusadOrlogo: [0, 0],
       tsalindTulsun: [0, 0],
       ndshTatvarTulsun: [0, 0],
@@ -163,21 +175,23 @@ function buildInitialState(tailan4: any): SukhFormState {
 export function SukhTailanView({
   activeTab,
   tailan4,
+  residentSummary,
   org,
   dateRange,
   registerExporter,
 }: {
   activeTab: SukhTabKey;
   tailan4: any;
+  residentSummary?: ResidentSummary | null;
   org?: { ner?: string; register?: string; barilgaNer?: string };
   dateRange: [string, string];
   registerExporter: (fn: () => void) => void;
 }) {
-  const [state, setState] = useState<SukhFormState>(() => buildInitialState(tailan4));
+  const [state, setState] = useState<SukhFormState>(() => buildInitialState(tailan4, residentSummary));
 
   useEffect(() => {
-    setState(buildInitialState(tailan4));
-  }, [tailan4]);
+    setState(buildInitialState(tailan4, residentSummary));
+  }, [tailan4, residentSummary]);
 
   const calc = useMemo(() => {
     const s = state.sbt;
