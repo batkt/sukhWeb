@@ -91,6 +91,59 @@ const DEFAULT_TODRUULGA_ROWS = [
 
 const num = (v: number) => formatNumber(v || 0, 2);
 
+function FormattedNumberInput({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (val: number) => void;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [raw, setRaw] = useState("");
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={focused ? raw : num(value)}
+      onFocus={() => {
+        setFocused(true);
+        setRaw(value ? String(value) : "");
+      }}
+      onChange={(e) => {
+        const cleaned = e.target.value.replace(/,/g, "");
+        if (/^-?\d*\.?\d*$/.test(cleaned)) {
+          setRaw(cleaned);
+          const parsed = Number(cleaned);
+          if (cleaned !== "" && cleaned !== "-" && !Number.isNaN(parsed)) {
+            onChange(parsed);
+          } else if (cleaned === "") {
+            onChange(0);
+          }
+        }
+      }}
+      onBlur={() => {
+        setFocused(false);
+        const parsed = Number(raw.replace(/,/g, ""));
+        onChange(Number.isFinite(parsed) ? parsed : 0);
+      }}
+      className="w-full bg-transparent text-right tabular-nums text-blue-600 dark:text-blue-400 font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/40 rounded px-1 py-0.5"
+    />
+  );
+}
+
+function sheetWithNumberFormat(rows: any[][]) {
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  for (const addr of Object.keys(ws)) {
+    if (addr.startsWith("!")) continue;
+    const cell = ws[addr];
+    if (cell && cell.t === "n") {
+      cell.z = "#,##0.00";
+    }
+  }
+  return ws;
+}
+
 export interface ResidentSummary {
   ekhniiAvlaga: number;
   etssiinAvlaga: number;
@@ -320,7 +373,7 @@ export function SukhTailanView({
 
       XLSX.utils.book_append_sheet(
         wb,
-        XLSX.utils.aoa_to_sheet([
+        sheetWithNumberFormat([
           ["САНХҮҮГИЙН БАЙДЛЫН ТАЙЛАН", "", ""],
           [`СӨХ-ийн нэр: ${sukhName}`, "", ""],
           [`Тайлант хугацаа: ${period}`, "", ""],
@@ -354,7 +407,7 @@ export function SukhTailanView({
 
       XLSX.utils.book_append_sheet(
         wb,
-        XLSX.utils.aoa_to_sheet([
+        sheetWithNumberFormat([
           ["ОРЛОГО, ҮР ДҮНГИЙН ТАЙЛАН", "", ""],
           [`СӨХ-ийн нэр: ${sukhName}`, "", ""],
           [`Тайлант хугацаа: ${period}`, "", ""],
@@ -385,7 +438,7 @@ export function SukhTailanView({
 
       XLSX.utils.book_append_sheet(
         wb,
-        XLSX.utils.aoa_to_sheet([
+        sheetWithNumberFormat([
           ["МӨНГӨН ГҮЙЛГЭЭНИЙ ТАЙЛАН", "", ""],
           ["Үзүүлэлт", "Өмнөх үе", "Тайлант үе"],
           ["Оршин суугчдаас авсан төлбөр", mg.orshinSuugchAvsan[0], mg.orshinSuugchAvsan[1]],
@@ -409,7 +462,7 @@ export function SukhTailanView({
 
       XLSX.utils.book_append_sheet(
         wb,
-        XLSX.utils.aoa_to_sheet([
+        sheetWithNumberFormat([
           ["ЦЭВЭР ХӨРӨНГИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН", "", "", "", ""],
           ["Үзүүлэлт", "Засварын сан", "Бусад сан", "Хуримтлагдсан үр дүн", "Нийт"],
           ["Эхний үлдэгдэл", uu.ekhnii[0], uu.ekhnii[1], uu.ekhnii[2], calc.ekhniiNiit],
@@ -423,7 +476,7 @@ export function SukhTailanView({
 
       XLSX.utils.book_append_sheet(
         wb,
-        XLSX.utils.aoa_to_sheet([
+        sheetWithNumberFormat([
           ["САНХҮҮГИЙН ТАЙЛАНГИЙН ТОДРУУЛГА", "", ""],
           ["Тодруулгын нэр", "Дүн", "Тайлбар"],
           ...state.todruulga.map((r) => [r.ner, r.dun, r.tailbar]),
@@ -477,24 +530,10 @@ export function SukhTailanView({
     <tr key={label} className="border-b border-[color:var(--ctl-border)]">
       <td className="border border-[color:var(--ctl-border)] py-1.5 px-3">{label}</td>
       <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-        <input
-          type="number"
-          step="any"
-          value={pair[0] || ""}
-          placeholder="0"
-          onChange={(e) => onChange(0, Number(e.target.value || 0))}
-          className="w-full bg-transparent text-right tabular-nums text-blue-600 dark:text-blue-400 font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/40 rounded px-1 py-0.5"
-        />
+        <FormattedNumberInput value={pair[0]} onChange={(val) => onChange(0, val)} />
       </td>
       <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-        <input
-          type="number"
-          step="any"
-          value={pair[1] || ""}
-          placeholder="0"
-          onChange={(e) => onChange(1, Number(e.target.value || 0))}
-          className="w-full bg-transparent text-right tabular-nums text-blue-600 dark:text-blue-400 font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/40 rounded px-1 py-0.5"
-        />
+        <FormattedNumberInput value={pair[1]} onChange={(val) => onChange(1, val)} />
       </td>
     </tr>
   );
@@ -672,13 +711,9 @@ export function SukhTailanView({
                     <td className="border border-[color:var(--ctl-border)] py-1.5 px-3">{r.label}</td>
                     {([0, 1, 2] as const).map((col) => (
                       <td key={col} className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-                        <input
-                          type="number"
-                          step="any"
-                          value={state.uut[r.key][col] || ""}
-                          placeholder="0"
-                          onChange={(e) => setUut(r.key, col, Number(e.target.value || 0))}
-                          className="w-full bg-transparent text-right tabular-nums text-blue-600 dark:text-blue-400 font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/40 rounded px-1 py-0.5"
+                        <FormattedNumberInput
+                          value={state.uut[r.key][col]}
+                          onChange={(val) => setUut(r.key, col, val)}
                         />
                       </td>
                     ))}
@@ -728,20 +763,16 @@ export function SukhTailanView({
                 <tr key={row.ner} className="border-b border-[color:var(--ctl-border)]">
                   <td className="border border-[color:var(--ctl-border)] py-2 px-3 font-medium">{row.ner}</td>
                   <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-                    <input
-                      type="number"
-                      step="any"
-                      value={row.dun || ""}
-                      placeholder="0"
-                      onChange={(e) =>
+                    <FormattedNumberInput
+                      value={row.dun}
+                      onChange={(val) =>
                         setState((prev) => ({
                           ...prev,
                           todruulga: prev.todruulga.map((r, i) =>
-                            i === idx ? { ...r, dun: Number(e.target.value || 0) } : r,
+                            i === idx ? { ...r, dun: val } : r,
                           ),
                         }))
                       }
-                      className="w-full bg-transparent text-right tabular-nums text-blue-600 dark:text-blue-400 font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/40 rounded px-1 py-0.5"
                     />
                   </td>
                   <td className="border border-[color:var(--ctl-border)] py-1 px-2">
