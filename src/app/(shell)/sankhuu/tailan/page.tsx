@@ -17,6 +17,7 @@ import uilchilgee from "@/lib/uilchilgee";
 import { openErrorOverlay } from "@/components/ui/ErrorOverlay";
 import formatNumber from "../../../../../tools/function/formatNumber";
 import { SUKH_TABS, SukhTabKey, SukhTailanView } from "./SukhTailanView";
+import { useTulburFooterTotals } from "@/lib/useTulburFooterTotals";
 
 interface DansMeta {
   ner: string;
@@ -181,71 +182,52 @@ export default function Sankhuu4TailanPage() {
   const [activeTab, setActiveTab] = useState<TabKey>("sbt");
   const [selectedDans, setSelectedDans] = useState("1020");
   const [data, setData] = useState<SankhuuTailanResponse | null>(null);
-  const [residentSummary, setResidentSummary] = useState<{
-    ekhniiAvlaga: number;
-    etssiinAvlaga: number;
-    niitTulukh: number;
-    niitTulsun: number;
-  } | null>(null);
   const [loading, setLoading] = useState(false);
   const sukhExporterRef = useRef<(() => void) | null>(null);
 
   const barilgiinId =
     selectedBuildingId || ajiltan?.defaultBarilga || ajiltan?.barilguud?.[0] || "";
 
+  const tulburTotals = useTulburFooterTotals(
+    token || null,
+    ajiltan?.baiguullagiinId || null,
+    barilgiinId || undefined,
+    dateRange[0],
+    dateRange[1],
+  );
+
+  const residentSummary = useMemo(
+    () => ({
+      ekhniiAvlaga: tulburTotals.totalEkhniiUldegdel || 0,
+      etssiinAvlaga: tulburTotals.totalUldegdel || 0,
+      niitTulukh: tulburTotals.totalBilled || 0,
+      niitTulsun: tulburTotals.totalPaid || 0,
+    }),
+    [
+      tulburTotals.totalEkhniiUldegdel,
+      tulburTotals.totalUldegdel,
+      tulburTotals.totalBilled,
+      tulburTotals.totalPaid,
+    ],
+  );
+
   const loadData = useCallback(async () => {
     if (!token || !barilgiinId) return;
     setLoading(true);
     try {
-      const [res, matrixRes] = await Promise.all([
-        uilchilgee(token).post("/sankhuu/tailan", {
-          barilgiinId,
-          ekhlekhOgnoo: dateRange[0],
-          duusakhOgnoo: dateRange[1],
-          oroltsuulakhSukh,
-        }),
-        ajiltan?.baiguullagiinId
-          ? uilchilgee(token)
-              .get("/tailan/resident-monthly-matrix", {
-                params: {
-                  baiguullagiinId: ajiltan.baiguullagiinId,
-                  barilgiinId,
-                  ekhlekhOgnoo: dateRange[0],
-                  duusakhOgnoo: dateRange[1],
-                  khuudasniiDugaar: 1,
-                  khuudasniiKhemjee: 5000,
-                },
-              })
-              .catch(() => null)
-          : Promise.resolve(null),
-      ]);
+      const res = await uilchilgee(token).post("/sankhuu/tailan", {
+        barilgiinId,
+        ekhlekhOgnoo: dateRange[0],
+        duusakhOgnoo: dateRange[1],
+        oroltsuulakhSukh,
+      });
       setData(res.data);
-
-      const matrixList = Array.isArray(matrixRes?.data?.list) ? matrixRes.data.list : null;
-      if (matrixList) {
-        let ekhniiAvlaga = 0;
-        let niitTulukh = 0;
-        let niitTulsun = 0;
-        for (const r of matrixList) {
-          ekhniiAvlaga += Number(r?.startingBalance || 0);
-          niitTulukh += Number(r?.niitTulukh || 0);
-          niitTulsun += Number(r?.niitTulsun || 0);
-        }
-        setResidentSummary({
-          ekhniiAvlaga,
-          etssiinAvlaga: ekhniiAvlaga + niitTulukh - niitTulsun,
-          niitTulukh,
-          niitTulsun,
-        });
-      } else {
-        setResidentSummary(null);
-      }
     } catch (err: any) {
       openErrorOverlay(aldaaZurvas(err, "Санхүүгийн тайлан татахад алдаа гарлаа"));
     } finally {
       setLoading(false);
     }
-  }, [token, barilgiinId, dateRange, oroltsuulakhSukh, ajiltan?.baiguullagiinId]);
+  }, [token, barilgiinId, dateRange, oroltsuulakhSukh]);
 
   useEffect(() => {
     loadData();
