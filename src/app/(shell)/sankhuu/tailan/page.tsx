@@ -8,11 +8,12 @@ import { useAuth } from "@/lib/useAuth";
 import uilchilgee from "@/lib/uilchilgee";
 import { openErrorOverlay } from "@/components/ui/ErrorOverlay";
 import formatNumber from "../../../../../tools/function/formatNumber";
-import { SUKH_TABS, SukhTabKey, SukhTailanView } from "./SukhTailanView";
+import { SUKH_TABS, SukhTabKey, SukhTailanView, TovchooMur } from "./SukhTailanView";
 import { useTulburFooterTotals } from "@/lib/useTulburFooterTotals";
 
 interface SankhuuTailanResponse {
   baiguullaga?: { ner: string; register: string; barilgaNer: string };
+  dansniiTovchoo?: TovchooMur[];
   tailan4: any;
 }
 
@@ -213,6 +214,7 @@ export default function Sankhuu4TailanPage() {
           <SukhTailanView
             activeTab={activeTab}
             tailan4={t}
+            dansniiTovchoo={data?.dansniiTovchoo}
             residentSummary={residentSummary}
             org={data?.baiguullaga}
             dateRange={dateRange}

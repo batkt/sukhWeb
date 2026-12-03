@@ -2,17 +2,31 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import formatNumber from "../../../../../tools/function/formatNumber";
 
-export type SukhTabKey = "sbt" | "odt" | "mgt" | "uut" | "todruulga";
+export type SukhTabKey = "sbt" | "odt" | "mgt" | "uut" | "gb" | "todruulga";
 
 export const SUKH_TABS: { key: SukhTabKey; label: string; code: string }[] = [
   { key: "sbt", label: "Санхүүгийн байдлын тайлан", code: "СБТ" },
   { key: "odt", label: "Орлого, үр дүнгийн тайлан", code: "ОҮТ" },
   { key: "mgt", label: "Мөнгөн гүйлгээний тайлан", code: "МГТ" },
   { key: "uut", label: "Цэвэр хөрөнгийн өөрчлөлтийн тайлан", code: "ЦХӨТ" },
+  { key: "gb", label: "Гүйлгээ баланс", code: "ГБ" },
   { key: "todruulga", label: "Санхүүгийн тайлангийн тодруулга", code: "ТОД" },
 ];
+
+export interface TovchooMur {
+  dans: string;
+  ner: string;
+  turul?: string;
+  ekhniiDebet: number;
+  ekhniiKredit: number;
+  guilgeeDebet: number;
+  guilgeeKredit: number;
+  etssiinDebet: number;
+  etssiinKredit: number;
+}
 
 type Pair = [number, number];
 
@@ -228,6 +242,7 @@ function buildInitialState(tailan4: any, residentSummary?: ResidentSummary | nul
 export function SukhTailanView({
   activeTab,
   tailan4,
+  dansniiTovchoo,
   residentSummary,
   org,
   dateRange,
@@ -235,6 +250,7 @@ export function SukhTailanView({
 }: {
   activeTab: SukhTabKey;
   tailan4: any;
+  dansniiTovchoo?: TovchooMur[];
   residentSummary?: ResidentSummary | null;
   org?: { ner?: string; register?: string; barilgaNer?: string };
   dateRange: [string, string];
@@ -474,6 +490,26 @@ export function SukhTailanView({
         "Цэвэр хөрөнгө",
       );
 
+      const gbRows = (dansniiTovchoo || []).map((r) => [
+        r.dans,
+        r.ner,
+        r.ekhniiDebet || 0,
+        r.ekhniiKredit || 0,
+        r.guilgeeDebet || 0,
+        r.guilgeeKredit || 0,
+        r.etssiinDebet || 0,
+        r.etssiinKredit || 0,
+      ]);
+      XLSX.utils.book_append_sheet(
+        wb,
+        sheetWithNumberFormat([
+          ["ГҮЙЛГЭЭ БАЛАНС", "", "", "", "", "", "", ""],
+          ["Данс", "Нэр", "Эхний Дт", "Эхний Кт", "Гүйлгээ Дт", "Гүйлгээ Кт", "Эцсийн Дт", "Эцсийн Кт"],
+          ...gbRows,
+        ]),
+        "Гүйлгээ баланс",
+      );
+
       XLSX.utils.book_append_sheet(
         wb,
         sheetWithNumberFormat([
@@ -486,7 +522,7 @@ export function SukhTailanView({
 
       XLSX.writeFile(wb, `SUKH_Sankhuugiin_Tailan_${dateRange[0]}_${dateRange[1]}.xlsx`);
     });
-  }, [registerExporter, state, calc, org, dateRange]);
+  }, [registerExporter, state, calc, org, dateRange, dansniiTovchoo]);
 
   const setSbt = (key: keyof SukhFormState["sbt"], col: 0 | 1, val: number) =>
     setState((prev) => ({
@@ -522,13 +558,28 @@ export function SukhTailanView({
       return { ...prev, uut: { ...prev.uut, [row]: next } };
     });
 
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const toggleGroup = (key: string) =>
+    setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+
   const renderEditablePairRow = (
+    code: string,
     label: string,
     pair: Pair,
     onChange: (col: 0 | 1, val: number) => void,
+    indentLevel: 0 | 1 | 2 = 1,
   ) => (
-    <tr key={label} className="border-b border-[color:var(--ctl-border)]">
-      <td className="border border-[color:var(--ctl-border)] py-1.5 px-3">{label}</td>
+    <tr key={`${code}-${label}`} className="border-b border-[color:var(--ctl-border)]">
+      <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center text-[color:var(--muted-text)] w-20">
+        {code}
+      </td>
+      <td
+        className={`border border-[color:var(--ctl-border)] py-1.5 px-3 ${
+          indentLevel === 2 ? "pl-10" : indentLevel === 1 ? "pl-7" : ""
+        }`}
+      >
+        {label}
+      </td>
       <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
         <FormattedNumberInput value={pair[0]} onChange={(val) => onChange(0, val)} />
       </td>
@@ -539,9 +590,11 @@ export function SukhTailanView({
   );
 
   const renderSumPairRow = (
+    code: string,
     label: string,
     pair: Pair,
     variant: "sub" | "total" | "warn" = "sub",
+    groupKey?: string,
   ) => {
     const cls =
       variant === "total"
@@ -551,14 +604,53 @@ export function SukhTailanView({
             ? "bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-300"
             : "bg-rose-500/10 font-bold text-rose-600 dark:text-rose-400"
           : "bg-slate-50 dark:bg-white/[0.04] font-semibold text-[color:var(--panel-text)]";
+    const isClosed = groupKey ? Boolean(collapsed[groupKey]) : false;
     return (
-      <tr key={label} className={cls}>
-        <td className="border border-[color:var(--ctl-border)] py-2 px-3">{label}</td>
+      <tr
+        key={`${code}-${label}`}
+        onClick={groupKey ? () => toggleGroup(groupKey) : undefined}
+        className={`${cls} ${groupKey ? "cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-white/[0.08]" : ""}`}
+      >
+        <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-center text-[color:var(--muted-text)] w-20">
+          {code}
+        </td>
+        <td className="border border-[color:var(--ctl-border)] py-2 px-3">
+          <span className="inline-flex items-center gap-1.5">
+            {groupKey &&
+              (isClosed ? (
+                <ChevronRight className="h-3.5 w-3.5 text-[color:var(--muted-text)]" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 text-[color:var(--muted-text)]" />
+              ))}
+            {label}
+          </span>
+        </td>
         <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
           {num(pair[0])}
         </td>
         <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
           {num(pair[1])}
+        </td>
+      </tr>
+    );
+  };
+
+  const renderSectionHeader = (sectionKey: string, title: string) => {
+    const isClosed = Boolean(collapsed[sectionKey]);
+    return (
+      <tr
+        key={sectionKey}
+        onClick={() => toggleGroup(sectionKey)}
+        className="bg-slate-100/80 dark:bg-white/[0.05] cursor-pointer select-none hover:bg-slate-200/70 dark:hover:bg-white/[0.08]"
+      >
+        <td
+          colSpan={4}
+          className="border border-[color:var(--ctl-border)] py-2 px-3 font-bold text-center text-[color:var(--panel-text)]"
+        >
+          <span className="inline-flex items-center justify-center gap-1.5">
+            {isClosed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            {title}
+          </span>
         </td>
       </tr>
     );
@@ -576,7 +668,9 @@ export function SukhTailanView({
                 ? "МӨНГӨН ГҮЙЛГЭЭНИЙ ТАЙЛАН"
                 : activeTab === "uut"
                   ? "ЦЭВЭР ХӨРӨНГИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН"
-                  : "САНХҮҮГИЙН ТАЙЛАНГИЙН ТОДРУУЛГА"
+                  : activeTab === "gb"
+                    ? "ГҮЙЛГЭЭ БАЛАНС"
+                    : "САНХҮҮГИЙН ТАЙЛАНГИЙН ТОДРУУЛГА"
         }
         org={org}
         dateRange={dateRange}
@@ -587,34 +681,62 @@ export function SukhTailanView({
           <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
             <thead>
               <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                <th className="border border-[color:var(--ctl-border)] py-2.5 px-2 text-center w-20">Мөр</th>
                 <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Үзүүлэлт</th>
                 <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Эхний үлдэгдэл</th>
                 <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Эцсийн үлдэгдэл</th>
               </tr>
             </thead>
             <tbody>
-              {renderEditablePairRow("Мөнгөн хөрөнгө", state.sbt.mungu, (c, v) => setSbt("mungu", c, v))}
-              {renderEditablePairRow("Оршин суугчдын авлага", state.sbt.orshinSuugchAvlaga, (c, v) => setSbt("orshinSuugchAvlaga", c, v))}
-              {renderEditablePairRow("Бусад авлага", state.sbt.busadAvlaga, (c, v) => setSbt("busadAvlaga", c, v))}
-              {renderEditablePairRow("Бараа материал", state.sbt.baraaMaterial, (c, v) => setSbt("baraaMaterial", c, v))}
-              {renderEditablePairRow("Урьдчилж төлсөн зардал", state.sbt.urdchiljZardal, (c, v) => setSbt("urdchiljZardal", c, v))}
-              {renderSumPairRow("Эргэлтийн хөрөнгө", calc.ergeltiin, "sub")}
-              {renderEditablePairRow("Үндсэн хөрөнгө", state.sbt.undsenKhurungu, (c, v) => setSbt("undsenKhurungu", c, v))}
-              {renderEditablePairRow("Хуримтлагдсан элэгдэл (эерэг дүнгээр)", state.sbt.elegdel, (c, v) => setSbt("elegdel", c, v))}
-              {renderSumPairRow("Эргэлтийн бус хөрөнгө", calc.ergeltiinBus, "sub")}
-              {renderSumPairRow("НИЙТ ХӨРӨНГӨ", calc.niitKhurungu, "total")}
-              {renderEditablePairRow("Цалингийн өглөг", state.sbt.tsalinUglug, (c, v) => setSbt("tsalinUglug", c, v))}
-              {renderEditablePairRow("НДШ, татварын өглөг", state.sbt.ndshTatvarUglug, (c, v) => setSbt("ndshTatvarUglug", c, v))}
-              {renderEditablePairRow("Нийлүүлэгчийн өглөг", state.sbt.niiluulegchUglug, (c, v) => setSbt("niiluulegchUglug", c, v))}
-              {renderEditablePairRow("Урьдчилж орсон орлого", state.sbt.urdchiljOrlogo, (c, v) => setSbt("urdchiljOrlogo", c, v))}
-              {renderEditablePairRow("Бусад өр төлбөр", state.sbt.busadUrTulbur, (c, v) => setSbt("busadUrTulbur", c, v))}
-              {renderSumPairRow("НИЙТ ӨР ТӨЛБӨР", calc.niitUrTulbur, "sub")}
-              {renderEditablePairRow("Засварын сан", state.sbt.zasvariinSan, (c, v) => setSbt("zasvariinSan", c, v))}
-              {renderEditablePairRow("Бусад сан", state.sbt.busadSan, (c, v) => setSbt("busadSan", c, v))}
-              {renderEditablePairRow("Хуримтлагдсан үр дүн", state.sbt.khurimtUrDun, (c, v) => setSbt("khurimtUrDun", c, v))}
-              {renderSumPairRow("НИЙТ ЦЭВЭР ХӨРӨНГӨ", calc.niitTseverKhurungu, "sub")}
-              {renderSumPairRow("ӨР ТӨЛБӨР БА ЦЭВЭР ХӨРӨНГӨ", calc.urPlusTsever, "total")}
-              {renderSumPairRow("Балансын зөрүү (0 байх)", calc.zuruu, "warn")}
+              {renderSectionHeader("sbt-sec-1", "1. ХӨРӨНГӨ")}
+              {!collapsed["sbt-sec-1"] && (
+                <>
+                  {renderSumPairRow("1.1", "Эргэлтийн хөрөнгө", calc.ergeltiin, "sub", "sbt-1.1")}
+                  {!collapsed["sbt-1.1"] && (
+                    <>
+                      {renderEditablePairRow("1.1.1", "Мөнгөн хөрөнгө", state.sbt.mungu, (c, v) => setSbt("mungu", c, v), 2)}
+                      {renderEditablePairRow("1.1.2", "Оршин суугчдын авлага", state.sbt.orshinSuugchAvlaga, (c, v) => setSbt("orshinSuugchAvlaga", c, v), 2)}
+                      {renderEditablePairRow("1.1.3", "Бусад авлага", state.sbt.busadAvlaga, (c, v) => setSbt("busadAvlaga", c, v), 2)}
+                      {renderEditablePairRow("1.1.4", "Бараа материал", state.sbt.baraaMaterial, (c, v) => setSbt("baraaMaterial", c, v), 2)}
+                      {renderEditablePairRow("1.1.5", "Урьдчилж төлсөн зардал", state.sbt.urdchiljZardal, (c, v) => setSbt("urdchiljZardal", c, v), 2)}
+                    </>
+                  )}
+                  {renderSumPairRow("1.2", "Эргэлтийн бус хөрөнгө", calc.ergeltiinBus, "sub", "sbt-1.2")}
+                  {!collapsed["sbt-1.2"] && (
+                    <>
+                      {renderEditablePairRow("1.2.1", "Үндсэн хөрөнгө", state.sbt.undsenKhurungu, (c, v) => setSbt("undsenKhurungu", c, v), 2)}
+                      {renderEditablePairRow("1.2.2", "Хуримтлагдсан элэгдэл (эерэг дүнгээр)", state.sbt.elegdel, (c, v) => setSbt("elegdel", c, v), 2)}
+                    </>
+                  )}
+                  {renderSumPairRow("1.3", "НИЙТ ХӨРӨНГӨ", calc.niitKhurungu, "total")}
+                </>
+              )}
+
+              {renderSectionHeader("sbt-sec-2", "2. ӨР ТӨЛБӨР БА ЦЭВЭР ХӨРӨНГӨ")}
+              {!collapsed["sbt-sec-2"] && (
+                <>
+                  {renderSumPairRow("2.1", "НИЙТ ӨР ТӨЛБӨР", calc.niitUrTulbur, "sub", "sbt-2.1")}
+                  {!collapsed["sbt-2.1"] && (
+                    <>
+                      {renderEditablePairRow("2.1.1", "Цалингийн өглөг", state.sbt.tsalinUglug, (c, v) => setSbt("tsalinUglug", c, v), 2)}
+                      {renderEditablePairRow("2.1.2", "НДШ, татварын өглөг", state.sbt.ndshTatvarUglug, (c, v) => setSbt("ndshTatvarUglug", c, v), 2)}
+                      {renderEditablePairRow("2.1.3", "Нийлүүлэгчийн өглөг", state.sbt.niiluulegchUglug, (c, v) => setSbt("niiluulegchUglug", c, v), 2)}
+                      {renderEditablePairRow("2.1.4", "Урьдчилж орсон орлого", state.sbt.urdchiljOrlogo, (c, v) => setSbt("urdchiljOrlogo", c, v), 2)}
+                      {renderEditablePairRow("2.1.5", "Бусад өр төлбөр", state.sbt.busadUrTulbur, (c, v) => setSbt("busadUrTulbur", c, v), 2)}
+                    </>
+                  )}
+                  {renderSumPairRow("2.2", "НИЙТ ЦЭВЭР ХӨРӨНГӨ", calc.niitTseverKhurungu, "sub", "sbt-2.2")}
+                  {!collapsed["sbt-2.2"] && (
+                    <>
+                      {renderEditablePairRow("2.2.1", "Засварын сан", state.sbt.zasvariinSan, (c, v) => setSbt("zasvariinSan", c, v), 2)}
+                      {renderEditablePairRow("2.2.2", "Бусад сан", state.sbt.busadSan, (c, v) => setSbt("busadSan", c, v), 2)}
+                      {renderEditablePairRow("2.2.3", "Хуримтлагдсан үр дүн", state.sbt.khurimtUrDun, (c, v) => setSbt("khurimtUrDun", c, v), 2)}
+                    </>
+                  )}
+                  {renderSumPairRow("2.3", "ӨР ТӨЛБӨР БА ЦЭВЭР ХӨРӨНГӨ", calc.urPlusTsever, "total")}
+                  {renderSumPairRow("2.4", "Балансын зөрүү (0 байх)", calc.zuruu, "warn")}
+                </>
+              )}
             </tbody>
           </table>
         </div>
@@ -625,31 +747,40 @@ export function SukhTailanView({
           <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
             <thead>
               <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                <th className="border border-[color:var(--ctl-border)] py-2.5 px-2 text-center w-20">Мөр</th>
                 <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Үзүүлэлт</th>
                 <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Өмнөх үе</th>
                 <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Тайлант үе</th>
               </tr>
             </thead>
             <tbody>
-              {renderEditablePairRow("СӨХ-ийн төлбөрийн орлого", state.odt.sukhTulburOrlogo, (c, v) => setOdt("sukhTulburOrlogo", c, v))}
-              {renderEditablePairRow("Ашиглалтын төлбөр", state.odt.ashiglaltTulbur, (c, v) => setOdt("ashiglaltTulbur", c, v))}
-              {renderEditablePairRow("Зогсоолын орлого", state.odt.zogsoolOrlogo, (c, v) => setOdt("zogsoolOrlogo", c, v))}
-              {renderEditablePairRow("Түрээсийн орлого", state.odt.tureesOrlogo, (c, v) => setOdt("tureesOrlogo", c, v))}
-              {renderEditablePairRow("Бусад орлого", state.odt.busadOrlogo, (c, v) => setOdt("busadOrlogo", c, v))}
-              {renderSumPairRow("НИЙТ ОРЛОГО", calc.niitOrlogo, "sub")}
-              {renderEditablePairRow("Цалин", state.odt.tsalin, (c, v) => setOdt("tsalin", c, v))}
-              {renderEditablePairRow("НДШ", state.odt.ndsh, (c, v) => setOdt("ndsh", c, v))}
-              {renderEditablePairRow("Цахилгаан", state.odt.tsakhilgaan, (c, v) => setOdt("tsakhilgaan", c, v))}
-              {renderEditablePairRow("Ус, дулаан", state.odt.usDulaan, (c, v) => setOdt("usDulaan", c, v))}
-              {renderEditablePairRow("Цэвэрлэгээ", state.odt.tseverlegee, (c, v) => setOdt("tseverlegee", c, v))}
-              {renderEditablePairRow("Харуул хамгаалалт", state.odt.kharuul, (c, v) => setOdt("kharuul", c, v))}
-              {renderEditablePairRow("Лифтний үйлчилгээ", state.odt.lift, (c, v) => setOdt("lift", c, v))}
-              {renderEditablePairRow("Урсгал засвар", state.odt.ursgalZasvar, (c, v) => setOdt("ursgalZasvar", c, v))}
-              {renderEditablePairRow("Элэгдэл", state.odt.elegdel, (c, v) => setOdt("elegdel", c, v))}
-              {renderEditablePairRow("Банкны шимтгэл", state.odt.bankShimtgel, (c, v) => setOdt("bankShimtgel", c, v))}
-              {renderEditablePairRow("Бусад зардал", state.odt.busadZardal, (c, v) => setOdt("busadZardal", c, v))}
-              {renderSumPairRow("НИЙТ ЗАРДАЛ", calc.niitZardal, "sub")}
-              {renderSumPairRow("ЦЭВЭР ҮР ДҮН", calc.tseverUrDun, "total")}
+              {renderSumPairRow("1", "НИЙТ ОРЛОГО", calc.niitOrlogo, "sub", "odt-1")}
+              {!collapsed["odt-1"] && (
+                <>
+                  {renderEditablePairRow("1.1", "СӨХ-ийн төлбөрийн орлого", state.odt.sukhTulburOrlogo, (c, v) => setOdt("sukhTulburOrlogo", c, v), 1)}
+                  {renderEditablePairRow("1.2", "Ашиглалтын төлбөр", state.odt.ashiglaltTulbur, (c, v) => setOdt("ashiglaltTulbur", c, v), 1)}
+                  {renderEditablePairRow("1.3", "Зогсоолын орлого", state.odt.zogsoolOrlogo, (c, v) => setOdt("zogsoolOrlogo", c, v), 1)}
+                  {renderEditablePairRow("1.4", "Түрээсийн орлого", state.odt.tureesOrlogo, (c, v) => setOdt("tureesOrlogo", c, v), 1)}
+                  {renderEditablePairRow("1.5", "Бусад орлого", state.odt.busadOrlogo, (c, v) => setOdt("busadOrlogo", c, v), 1)}
+                </>
+              )}
+              {renderSumPairRow("2", "НИЙТ ЗАРДАЛ", calc.niitZardal, "sub", "odt-2")}
+              {!collapsed["odt-2"] && (
+                <>
+                  {renderEditablePairRow("2.1", "Цалин", state.odt.tsalin, (c, v) => setOdt("tsalin", c, v), 1)}
+                  {renderEditablePairRow("2.2", "НДШ", state.odt.ndsh, (c, v) => setOdt("ndsh", c, v), 1)}
+                  {renderEditablePairRow("2.3", "Цахилгаан", state.odt.tsakhilgaan, (c, v) => setOdt("tsakhilgaan", c, v), 1)}
+                  {renderEditablePairRow("2.4", "Ус, дулаан", state.odt.usDulaan, (c, v) => setOdt("usDulaan", c, v), 1)}
+                  {renderEditablePairRow("2.5", "Цэвэрлэгээ", state.odt.tseverlegee, (c, v) => setOdt("tseverlegee", c, v), 1)}
+                  {renderEditablePairRow("2.6", "Харуул хамгаалалт", state.odt.kharuul, (c, v) => setOdt("kharuul", c, v), 1)}
+                  {renderEditablePairRow("2.7", "Лифтний үйлчилгээ", state.odt.lift, (c, v) => setOdt("lift", c, v), 1)}
+                  {renderEditablePairRow("2.8", "Урсгал засвар", state.odt.ursgalZasvar, (c, v) => setOdt("ursgalZasvar", c, v), 1)}
+                  {renderEditablePairRow("2.9", "Элэгдэл", state.odt.elegdel, (c, v) => setOdt("elegdel", c, v), 1)}
+                  {renderEditablePairRow("2.10", "Банкны шимтгэл", state.odt.bankShimtgel, (c, v) => setOdt("bankShimtgel", c, v), 1)}
+                  {renderEditablePairRow("2.11", "Бусад зардал", state.odt.busadZardal, (c, v) => setOdt("busadZardal", c, v), 1)}
+                </>
+              )}
+              {renderSumPairRow("3", "ЦЭВЭР ҮР ДҮН", calc.tseverUrDun, "total")}
             </tbody>
           </table>
         </div>
@@ -660,27 +791,40 @@ export function SukhTailanView({
           <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
             <thead>
               <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                <th className="border border-[color:var(--ctl-border)] py-2.5 px-2 text-center w-20">Мөр</th>
                 <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Үзүүлэлт</th>
                 <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Өмнөх үе</th>
                 <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Тайлант үе</th>
               </tr>
             </thead>
             <tbody>
-              {renderEditablePairRow("Оршин суугчдаас авсан төлбөр", state.mgt.orshinSuugchAvsan, (c, v) => setMgt("orshinSuugchAvsan", c, v))}
-              {renderEditablePairRow("Түрээс болон бусад мөнгөн орлого", state.mgt.tureesBusadOrlogo, (c, v) => setMgt("tureesBusadOrlogo", c, v))}
-              {renderEditablePairRow("Цалинд төлсөн", state.mgt.tsalindTulsun, (c, v) => setMgt("tsalindTulsun", c, v))}
-              {renderEditablePairRow("НДШ, татварт төлсөн", state.mgt.ndshTatvarTulsun, (c, v) => setMgt("ndshTatvarTulsun", c, v))}
-              {renderEditablePairRow("Бараа, үйлчилгээнд төлсөн", state.mgt.baraaUilchilgeeTulsun, (c, v) => setMgt("baraaUilchilgeeTulsun", c, v))}
-              {renderSumPairRow("Үндсэн үйл ажиллагааны цэвэр гүйлгээ", calc.undsenTsever, "sub")}
-              {renderEditablePairRow("Хөрөнгө борлуулсны орлого", state.mgt.khurunguBorluulsan, (c, v) => setMgt("khurunguBorluulsan", c, v))}
-              {renderEditablePairRow("Хөрөнгө худалдан авсан төлбөр", state.mgt.khurunguAvsan, (c, v) => setMgt("khurunguAvsan", c, v))}
-              {renderSumPairRow("Хөрөнгө оруулалтын цэвэр гүйлгээ", calc.khurunguTsever, "sub")}
-              {renderEditablePairRow("Зээл авсан", state.mgt.zeelAvsan, (c, v) => setMgt("zeelAvsan", c, v))}
-              {renderEditablePairRow("Зээл төлсөн", state.mgt.zeelTulsun, (c, v) => setMgt("zeelTulsun", c, v))}
-              {renderSumPairRow("Санхүүгийн цэвэр гүйлгээ", calc.sankhuuTsever, "sub")}
-              {renderSumPairRow("Мөнгөний цэвэр өөрчлөлт", calc.munguUurchlult, "sub")}
-              {renderEditablePairRow("Мөнгөний эхний үлдэгдэл", state.mgt.ekhniiMungu, (c, v) => setMgt("ekhniiMungu", c, v))}
-              {renderSumPairRow("Мөнгөний эцсийн үлдэгдэл", calc.etssiinMungu, "total")}
+              {renderSumPairRow("1", "Үндсэн үйл ажиллагааны цэвэр гүйлгээ", calc.undsenTsever, "sub", "mgt-1")}
+              {!collapsed["mgt-1"] && (
+                <>
+                  {renderEditablePairRow("1.1", "Оршин суугчдаас авсан төлбөр", state.mgt.orshinSuugchAvsan, (c, v) => setMgt("orshinSuugchAvsan", c, v), 1)}
+                  {renderEditablePairRow("1.2", "Түрээс болон бусад мөнгөн орлого", state.mgt.tureesBusadOrlogo, (c, v) => setMgt("tureesBusadOrlogo", c, v), 1)}
+                  {renderEditablePairRow("1.3", "Цалинд төлсөн", state.mgt.tsalindTulsun, (c, v) => setMgt("tsalindTulsun", c, v), 1)}
+                  {renderEditablePairRow("1.4", "НДШ, татварт төлсөн", state.mgt.ndshTatvarTulsun, (c, v) => setMgt("ndshTatvarTulsun", c, v), 1)}
+                  {renderEditablePairRow("1.5", "Бараа, үйлчилгээнд төлсөн", state.mgt.baraaUilchilgeeTulsun, (c, v) => setMgt("baraaUilchilgeeTulsun", c, v), 1)}
+                </>
+              )}
+              {renderSumPairRow("2", "Хөрөнгө оруулалтын цэвэр гүйлгээ", calc.khurunguTsever, "sub", "mgt-2")}
+              {!collapsed["mgt-2"] && (
+                <>
+                  {renderEditablePairRow("2.1", "Хөрөнгө борлуулсны орлого", state.mgt.khurunguBorluulsan, (c, v) => setMgt("khurunguBorluulsan", c, v), 1)}
+                  {renderEditablePairRow("2.2", "Хөрөнгө худалдан авсан төлбөр", state.mgt.khurunguAvsan, (c, v) => setMgt("khurunguAvsan", c, v), 1)}
+                </>
+              )}
+              {renderSumPairRow("3", "Санхүүгийн цэвэр гүйлгээ", calc.sankhuuTsever, "sub", "mgt-3")}
+              {!collapsed["mgt-3"] && (
+                <>
+                  {renderEditablePairRow("3.1", "Зээл авсан", state.mgt.zeelAvsan, (c, v) => setMgt("zeelAvsan", c, v), 1)}
+                  {renderEditablePairRow("3.2", "Зээл төлсөн", state.mgt.zeelTulsun, (c, v) => setMgt("zeelTulsun", c, v), 1)}
+                </>
+              )}
+              {renderSumPairRow("4", "Мөнгөний цэвэр өөрчлөлт", calc.munguUurchlult, "sub")}
+              {renderEditablePairRow("5", "Мөнгөний эхний үлдэгдэл", state.mgt.ekhniiMungu, (c, v) => setMgt("ekhniiMungu", c, v), 0)}
+              {renderSumPairRow("6", "Мөнгөний эцсийн үлдэгдэл", calc.etssiinMungu, "total")}
             </tbody>
           </table>
         </div>
@@ -744,6 +888,79 @@ export function SukhTailanView({
                 <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">{num(calc.etssiinNiit)}</td>
               </tr>
             </tbody>
+          </table>
+        </div>
+      )}
+
+      {activeTab === "gb" && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+            <thead>
+              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                <th rowSpan={2} className="border border-[color:var(--ctl-border)] py-2 px-2 text-center w-20">Данс</th>
+                <th rowSpan={2} className="border border-[color:var(--ctl-border)] py-2 px-3 text-left">Дансны нэр</th>
+                <th colSpan={2} className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center">Эхний үлдэгдэл</th>
+                <th colSpan={2} className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center">Тайлант үеийн гүйлгээ</th>
+                <th colSpan={2} className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center">Эцсийн үлдэгдэл</th>
+              </tr>
+              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Дебет</th>
+                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Кредит</th>
+                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Дебет</th>
+                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Кредит</th>
+                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Дебет</th>
+                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Кредит</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(dansniiTovchoo || []).length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="border border-[color:var(--ctl-border)] py-8 text-center text-[color:var(--muted-text)]">
+                    Гүйлгээ балансын мэдээлэл алга
+                  </td>
+                </tr>
+              ) : (
+                (dansniiTovchoo || []).map((r) => (
+                  <tr key={r.dans} className="border-b border-[color:var(--ctl-border)] hover:bg-[color:var(--surface-hover)]">
+                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center font-medium text-emerald-700 dark:text-emerald-300">
+                      {r.dans}
+                    </td>
+                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-3">{r.ner}</td>
+                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums">{num(r.ekhniiDebet)}</td>
+                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums">{num(r.ekhniiKredit)}</td>
+                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums">{num(r.guilgeeDebet)}</td>
+                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums">{num(r.guilgeeKredit)}</td>
+                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums font-semibold">{num(r.etssiinDebet)}</td>
+                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums font-semibold">{num(r.etssiinKredit)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {(dansniiTovchoo || []).length > 0 && (
+              <tfoot>
+                <tr className="bg-emerald-500/10 font-bold text-[color:var(--panel-text)]">
+                  <td colSpan={2} className="border border-[color:var(--ctl-border)] py-2 px-3">НИЙТ ДҮН</td>
+                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
+                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.ekhniiDebet || 0), 0))}
+                  </td>
+                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
+                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.ekhniiKredit || 0), 0))}
+                  </td>
+                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
+                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.guilgeeDebet || 0), 0))}
+                  </td>
+                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
+                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.guilgeeKredit || 0), 0))}
+                  </td>
+                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
+                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.etssiinDebet || 0), 0))}
+                  </td>
+                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
+                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.etssiinKredit || 0), 0))}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       )}
