@@ -921,7 +921,7 @@ export default function Sankhuu4TailanPage() {
                   <select
                     value={form.turul}
                     onChange={(e) => setForm({ ...form, turul: e.target.value, ekhBarimtId: "" })}
-                    className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
+                    className="h-10 w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3"
                   >
                     {Object.entries(GUILGEE_TURUL).map(([k, v]) => (
                       <option key={k} value={k}>
@@ -937,6 +937,9 @@ export default function Sankhuu4TailanPage() {
                     <StandardDatePicker
                       value={form.ognoo}
                       onChange={(_d, str) => setForm({ ...form, ognoo: str || form.ognoo })}
+                      className="!h-10 !rounded-xl !border-[color:var(--ctl-border)]"
+                      classNames={{ input: "!text-xs" }}
+                      style={{ height: "40px", borderRadius: "12px" }}
                     />
                   </div>
                   <div>
@@ -946,7 +949,7 @@ export default function Sankhuu4TailanPage() {
                       value={form.barimtDugaar}
                       onChange={(e) => setForm({ ...form, barimtDugaar: e.target.value })}
                       placeholder="Жнь: Б-001"
-                      className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3 py-2"
+                      className="h-10 w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3"
                     />
                   </div>
                 </div>
@@ -958,7 +961,7 @@ export default function Sankhuu4TailanPage() {
                       required
                       value={form.ekhBarimtId}
                       onChange={(e) => setForm({ ...form, ekhBarimtId: e.target.value })}
-                      className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
+                      className="h-10 w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3"
                     >
                       <option value="">Сонгоно уу...</option>
                       {(form.turul === "collect" ? data?.neeltteiAvlaga : data?.neeltteiUglug)
@@ -977,7 +980,7 @@ export default function Sankhuu4TailanPage() {
                       value={form.khariltsagch}
                       onChange={(e) => setForm({ ...form, khariltsagch: e.target.value })}
                       placeholder="Нэр эсвэл байгууллага"
-                      className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3 py-2"
+                      className="h-10 w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3"
                     />
                   </div>
                 )}
@@ -1007,7 +1010,7 @@ export default function Sankhuu4TailanPage() {
                               ),
                             )
                           }
-                          className="col-span-6 rounded-lg border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-2 py-1.5"
+                          className="col-span-6 h-9 rounded-lg border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-2"
                         >
                           {data &&
                             Object.entries(data.dansuud).map(([k, v]) => (
@@ -1027,7 +1030,7 @@ export default function Sankhuu4TailanPage() {
                               ),
                             )
                           }
-                          className="col-span-3 rounded-lg border border-[color:var(--ctl-border)] bg-transparent px-2 py-1.5 text-right"
+                          className="col-span-3 h-9 rounded-lg border border-[color:var(--ctl-border)] bg-transparent px-2 text-right"
                         />
                         <input
                           type="number"
@@ -1040,7 +1043,7 @@ export default function Sankhuu4TailanPage() {
                               ),
                             )
                           }
-                          className="col-span-3 rounded-lg border border-[color:var(--ctl-border)] bg-transparent px-2 py-1.5 text-right"
+                          className="col-span-3 h-9 rounded-lg border border-[color:var(--ctl-border)] bg-transparent px-2 text-right"
                         />
                       </div>
                     ))}
@@ -1055,7 +1058,7 @@ export default function Sankhuu4TailanPage() {
                         <select
                           value={form.mungunDans}
                           onChange={(e) => setForm({ ...form, mungunDans: e.target.value })}
-                          className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
+                          className="h-10 w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3"
                         >
                           <option value="1020">1020 · Харилцах данс</option>
                           <option value="1010">1010 · Касс</option>
@@ -1069,7 +1072,7 @@ export default function Sankhuu4TailanPage() {
                         <select
                           value={form.zardalDans}
                           onChange={(e) => setForm({ ...form, zardalDans: e.target.value })}
-                          className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
+                          className="h-10 w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3"
                         >
                           <option value="5010">5010 · Борлуулалт, үйлчилгээний өртөг</option>
                           <option value="5020">5020 · Ашиглалт, засвар үйлчилгээний зардал</option>
@@ -1090,7 +1093,7 @@ export default function Sankhuu4TailanPage() {
                           required
                           value={form.niitDun}
                           onChange={(e) => setForm({ ...form, niitDun: e.target.value })}
-                          className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3 py-2"
+                          className="h-10 w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3"
                         />
                       </div>
                       {showVat && (
@@ -1099,7 +1102,7 @@ export default function Sankhuu4TailanPage() {
                           <select
                             value={form.noatGorim}
                             onChange={(e) => setForm({ ...form, noatGorim: e.target.value })}
-                            className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 py-2"
+                            className="h-10 w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3"
                           >
                             {Object.entries(VAT_LABELS).map(([k, v]) => (
                               <option key={k} value={k}>
@@ -1119,7 +1122,7 @@ export default function Sankhuu4TailanPage() {
                     value={form.tailbar}
                     onChange={(e) => setForm({ ...form, tailbar: e.target.value })}
                     placeholder="Тайлбар..."
-                    className="w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3 py-2"
+                    className="h-10 w-full rounded-xl border border-[color:var(--ctl-border)] bg-transparent px-3"
                   />
                 </div>
 
@@ -1194,7 +1197,7 @@ function OfficialHeader({
         </div>
         {badge}
       </div>
-      <h2 className="text-base font-bold text-[color:var(--panel-text)] mt-1.5 text-center">
+      <h2 className="text-base font-bold text-[color:var(--panel-text)] mt-1.5 text-left">
         {title}
       </h2>
       <div className="text-xs text-[color:var(--muted-text)] mt-1.5 flex flex-wrap items-center justify-start gap-x-4 gap-y-0.5 text-left">
