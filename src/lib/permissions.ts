@@ -148,6 +148,11 @@ export const ALL_PERMISSIONS: PermissionItem[] = [
         description: "СӨХ-ийн зарлага нэмэх, засах, устгах эрх",
       },
       {
+        id: "sankhuu.guilgee",
+        label: "Гүйлгээ",
+        description: "Журналын гүйлгээ бүртгэх, харах, устгах эрх",
+      },
+      {
         id: "sankhuu.tailan",
         label: "Санхүүгийн 4 тайлан",
         description: "Баланс, ОДТ, Мөнгөн гүйлгээ, Өмчийн өөрчлөлтийн тайлан, журнал",

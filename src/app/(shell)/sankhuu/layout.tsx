@@ -9,6 +9,7 @@ export default function SankhuuLayout({ children }: { children: React.ReactNode 
         "sankhuu",
         "/sankhuu",
         "sankhuu.shilenDans",
+        "sankhuu.guilgee",
         "sankhuu.tailan",
         "sankhuu.tsalin",
         "sankhuu.ndsh",

@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Banknote,
   Bell,
   Building2,
@@ -99,6 +100,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Wallet,
     submenu: [
       { label: "Шилэн данс", path: "shilenDans", icon: Eye },
+      { label: "Гүйлгээ", path: "guilgee", icon: ArrowLeftRight },
       { label: "Санхүүгийн 4 тайлан", path: "tailan", icon: FileSpreadsheet },
       { label: "Цалин бодолт", path: "tsalin", icon: Calculator },
       { label: "Нийгмийн даатгал", path: "ndsh", icon: ShieldCheck },
