@@ -8,12 +8,11 @@ import { useAuth } from "@/lib/useAuth";
 import uilchilgee from "@/lib/uilchilgee";
 import { openErrorOverlay } from "@/components/ui/ErrorOverlay";
 import formatNumber from "../../../../../tools/function/formatNumber";
-import { SUKH_TABS, SukhTabKey, SukhTailanView, TovchooMur } from "./SukhTailanView";
+import { SUKH_TABS, SukhTabKey, SukhTailanView } from "./SukhTailanView";
 import { useTulburFooterTotals } from "@/lib/useTulburFooterTotals";
 
 interface SankhuuTailanResponse {
   baiguullaga?: { ner: string; register: string; barilgaNer: string };
-  dansniiTovchoo?: TovchooMur[];
   tailan4: any;
 }
 
@@ -103,7 +102,7 @@ export default function Sankhuu4TailanPage() {
               СӨХ-ийн санхүүгийн тайлан
             </h1>
             <p className="text-xs text-[color:var(--muted-text)] mt-0.5">
-              Санхүүгийн байдал · Орлого, үр дүн · Мөнгөн гүйлгээ · Цэвэр хөрөнгө · Тодруулга
+              Санхүүгийн байдал · Орлого, үр дүн · Мөнгөн гүйлгээ · Эзэмшигчдийн өмчийн өөрчлөлт
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -214,7 +213,6 @@ export default function Sankhuu4TailanPage() {
           <SukhTailanView
             activeTab={activeTab}
             tailan4={t}
-            dansniiTovchoo={data?.dansniiTovchoo}
             residentSummary={residentSummary}
             org={data?.baiguullaga}
             dateRange={dateRange}

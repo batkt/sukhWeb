@@ -5,28 +5,14 @@ import * as XLSX from "xlsx";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import formatNumber from "../../../../../tools/function/formatNumber";
 
-export type SukhTabKey = "sbt" | "odt" | "mgt" | "uut" | "gb" | "todruulga";
+export type SukhTabKey = "sbt" | "odt" | "mgt" | "uut";
 
 export const SUKH_TABS: { key: SukhTabKey; label: string; code: string }[] = [
   { key: "sbt", label: "Санхүүгийн байдлын тайлан", code: "СБТ" },
   { key: "odt", label: "Орлого, үр дүнгийн тайлан", code: "ОҮТ" },
   { key: "mgt", label: "Мөнгөн гүйлгээний тайлан", code: "МГТ" },
-  { key: "uut", label: "Цэвэр хөрөнгийн өөрчлөлтийн тайлан", code: "ЦХӨТ" },
-  { key: "gb", label: "Гүйлгээ баланс", code: "ГБ" },
-  { key: "todruulga", label: "Санхүүгийн тайлангийн тодруулга", code: "ТОД" },
+  { key: "uut", label: "Эзэмшигчдийн өмчийн өөрчлөлтийн тайлан", code: "ӨӨТ" },
 ];
-
-export interface TovchooMur {
-  dans: string;
-  ner: string;
-  turul?: string;
-  ekhniiDebet: number;
-  ekhniiKredit: number;
-  guilgeeDebet: number;
-  guilgeeKredit: number;
-  etssiinDebet: number;
-  etssiinKredit: number;
-}
 
 type Pair = [number, number];
 
@@ -242,7 +228,6 @@ function buildInitialState(tailan4: any, residentSummary?: ResidentSummary | nul
 export function SukhTailanView({
   activeTab,
   tailan4,
-  dansniiTovchoo,
   residentSummary,
   org,
   dateRange,
@@ -250,7 +235,6 @@ export function SukhTailanView({
 }: {
   activeTab: SukhTabKey;
   tailan4: any;
-  dansniiTovchoo?: TovchooMur[];
   residentSummary?: ResidentSummary | null;
   org?: { ner?: string; register?: string; barilgaNer?: string };
   dateRange: [string, string];
@@ -479,7 +463,7 @@ export function SukhTailanView({
       XLSX.utils.book_append_sheet(
         wb,
         sheetWithNumberFormat([
-          ["ЦЭВЭР ХӨРӨНГИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН", "", "", "", ""],
+          ["ЭЗЭМШИГЧДИЙН ӨМЧИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН", "", "", "", ""],
           ["Үзүүлэлт", "Засварын сан", "Бусад сан", "Хуримтлагдсан үр дүн", "Нийт"],
           ["Эхний үлдэгдэл", uu.ekhnii[0], uu.ekhnii[1], uu.ekhnii[2], calc.ekhniiNiit],
           ["Тайлант үеийн үр дүн", 0, 0, calc.tseverUrDun[1], calc.tseverUrDun[1]],
@@ -487,42 +471,12 @@ export function SukhTailanView({
           ["Бусад өөрчлөлт (+/-)", uu.busad[0], uu.busad[1], uu.busad[2], calc.busadNiit],
           ["Эцсийн үлдэгдэл", calc.etssiinCols[0], calc.etssiinCols[1], calc.etssiinCols[2], calc.etssiinNiit],
         ]),
-        "Цэвэр хөрөнгө",
-      );
-
-      const gbRows = (dansniiTovchoo || []).map((r) => [
-        r.dans,
-        r.ner,
-        r.ekhniiDebet || 0,
-        r.ekhniiKredit || 0,
-        r.guilgeeDebet || 0,
-        r.guilgeeKredit || 0,
-        r.etssiinDebet || 0,
-        r.etssiinKredit || 0,
-      ]);
-      XLSX.utils.book_append_sheet(
-        wb,
-        sheetWithNumberFormat([
-          ["ГҮЙЛГЭЭ БАЛАНС", "", "", "", "", "", "", ""],
-          ["Данс", "Нэр", "Эхний Дт", "Эхний Кт", "Гүйлгээ Дт", "Гүйлгээ Кт", "Эцсийн Дт", "Эцсийн Кт"],
-          ...gbRows,
-        ]),
-        "Гүйлгээ баланс",
-      );
-
-      XLSX.utils.book_append_sheet(
-        wb,
-        sheetWithNumberFormat([
-          ["САНХҮҮГИЙН ТАЙЛАНГИЙН ТОДРУУЛГА", "", ""],
-          ["Тодруулгын нэр", "Дүн", "Тайлбар"],
-          ...state.todruulga.map((r) => [r.ner, r.dun, r.tailbar]),
-        ]),
-        "Тодруулга",
+        "Өмчийн өөрчлөлт",
       );
 
       XLSX.writeFile(wb, `SUKH_Sankhuugiin_Tailan_${dateRange[0]}_${dateRange[1]}.xlsx`);
     });
-  }, [registerExporter, state, calc, org, dateRange, dansniiTovchoo]);
+  }, [registerExporter, state, calc, org, dateRange]);
 
   const setSbt = (key: keyof SukhFormState["sbt"], col: 0 | 1, val: number) =>
     setState((prev) => ({
@@ -666,11 +620,7 @@ export function SukhTailanView({
               ? "ОРЛОГО, ҮР ДҮНГИЙН ТАЙЛАН"
               : activeTab === "mgt"
                 ? "МӨНГӨН ГҮЙЛГЭЭНИЙ ТАЙЛАН"
-                : activeTab === "uut"
-                  ? "ЦЭВЭР ХӨРӨНГИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН"
-                  : activeTab === "gb"
-                    ? "ГҮЙЛГЭЭ БАЛАНС"
-                    : "САНХҮҮГИЙН ТАЙЛАНГИЙН ТОДРУУЛГА"
+                : "ЭЗЭМШИГЧДИЙН ӨМЧИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН"
         }
         org={org}
         dateRange={dateRange}
@@ -887,129 +837,6 @@ export function SukhTailanView({
                 <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">{num(calc.etssiinCols[2])}</td>
                 <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">{num(calc.etssiinNiit)}</td>
               </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {activeTab === "gb" && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
-            <thead>
-              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
-                <th rowSpan={2} className="border border-[color:var(--ctl-border)] py-2 px-2 text-center w-20">Данс</th>
-                <th rowSpan={2} className="border border-[color:var(--ctl-border)] py-2 px-3 text-left">Дансны нэр</th>
-                <th colSpan={2} className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center">Эхний үлдэгдэл</th>
-                <th colSpan={2} className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center">Тайлант үеийн гүйлгээ</th>
-                <th colSpan={2} className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center">Эцсийн үлдэгдэл</th>
-              </tr>
-              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
-                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Дебет</th>
-                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Кредит</th>
-                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Дебет</th>
-                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Кредит</th>
-                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Дебет</th>
-                <th className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right">Кредит</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(dansniiTovchoo || []).length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="border border-[color:var(--ctl-border)] py-8 text-center text-[color:var(--muted-text)]">
-                    Гүйлгээ балансын мэдээлэл алга
-                  </td>
-                </tr>
-              ) : (
-                (dansniiTovchoo || []).map((r) => (
-                  <tr key={r.dans} className="border-b border-[color:var(--ctl-border)] hover:bg-[color:var(--surface-hover)]">
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center font-medium text-emerald-700 dark:text-emerald-300">
-                      {r.dans}
-                    </td>
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-3">{r.ner}</td>
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums">{num(r.ekhniiDebet)}</td>
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums">{num(r.ekhniiKredit)}</td>
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums">{num(r.guilgeeDebet)}</td>
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums">{num(r.guilgeeKredit)}</td>
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums font-semibold">{num(r.etssiinDebet)}</td>
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-right tabular-nums font-semibold">{num(r.etssiinKredit)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-            {(dansniiTovchoo || []).length > 0 && (
-              <tfoot>
-                <tr className="bg-emerald-500/10 font-bold text-[color:var(--panel-text)]">
-                  <td colSpan={2} className="border border-[color:var(--ctl-border)] py-2 px-3">НИЙТ ДҮН</td>
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
-                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.ekhniiDebet || 0), 0))}
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
-                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.ekhniiKredit || 0), 0))}
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
-                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.guilgeeDebet || 0), 0))}
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
-                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.guilgeeKredit || 0), 0))}
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
-                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.etssiinDebet || 0), 0))}
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-right tabular-nums">
-                    {num((dansniiTovchoo || []).reduce((s, r) => s + (r.etssiinKredit || 0), 0))}
-                  </td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
-      )}
-
-      {activeTab === "todruulga" && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
-            <thead>
-              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left w-72">Тодруулгын нэр</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Дүн</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Тайлбар</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.todruulga.map((row, idx) => (
-                <tr key={row.ner} className="border-b border-[color:var(--ctl-border)]">
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-3 font-medium">{row.ner}</td>
-                  <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-                    <FormattedNumberInput
-                      value={row.dun}
-                      onChange={(val) =>
-                        setState((prev) => ({
-                          ...prev,
-                          todruulga: prev.todruulga.map((r, i) =>
-                            i === idx ? { ...r, dun: val } : r,
-                          ),
-                        }))
-                      }
-                    />
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-1 px-2">
-                    <input
-                      type="text"
-                      value={row.tailbar}
-                      placeholder="Тайлбар оруулах..."
-                      onChange={(e) =>
-                        setState((prev) => ({
-                          ...prev,
-                          todruulga: prev.todruulga.map((r, i) =>
-                            i === idx ? { ...r, tailbar: e.target.value } : r,
-                          ),
-                        }))
-                      }
-                      className="w-full bg-transparent text-blue-600 dark:text-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500/40 rounded px-1 py-0.5"
-                    />
-                  </td>
-                </tr>
-              ))}
             </tbody>
           </table>
         </div>
