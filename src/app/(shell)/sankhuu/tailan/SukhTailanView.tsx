@@ -159,17 +159,13 @@ function buildInitialState(tailan4: any, residentSummary?: ResidentSummary | nul
   const m = tailan4?.mungunGuilgee;
   const u = tailan4?.umchiinUurchlult;
 
-  const ekhniiAvlagaDiff = residentSummary
-    ? residentSummary.ekhniiAvlaga - (b1?.avlaga || 0)
-    : 0;
-  const ekhniiKhurimt = (b1?.khurimtlagdsanAshig || 0) + ekhniiAvlagaDiff;
-
   return {
     sbt: {
       mungu: [b1?.mungu || 0, b2?.mungu || 0],
-      orshinSuugchAvlaga: residentSummary
-        ? [residentSummary.ekhniiAvlaga, residentSummary.etssiinAvlaga]
-        : [b1?.avlaga || 0, b2?.avlaga || 0],
+      orshinSuugchAvlaga: [
+        b1?.avlaga || 0,
+        residentSummary ? residentSummary.etssiinAvlaga : b2?.avlaga || 0,
+      ],
       busadAvlaga: [0, 0],
       baraaMaterial: [b1?.baraa || 0, b2?.baraa || 0],
       urdchiljZardal: [b1?.urdchiljTulsun || 0, b2?.urdchiljTulsun || 0],
@@ -182,7 +178,7 @@ function buildInitialState(tailan4: any, residentSummary?: ResidentSummary | nul
       busadUrTulbur: [b1?.urtUglug || 0, b2?.urtUglug || 0],
       zasvariinSan: [b1?.nuuts || 0, b2?.nuuts || 0],
       busadSan: [b1?.khuviNiiluulsen || 0, b2?.khuviNiiluulsen || 0],
-      khurimtUrDun: [ekhniiKhurimt, b2?.khurimtlagdsanAshig || 0],
+      khurimtUrDun: [b1?.khurimtlagdsanAshig || 0, b2?.khurimtlagdsanAshig || 0],
     },
     odt: {
       sukhTulburOrlogo: [
@@ -218,11 +214,7 @@ function buildInitialState(tailan4: any, residentSummary?: ResidentSummary | nul
       ekhniiMungu: [0, m?.ekhniiMungu || 0],
     },
     uut: {
-      ekhnii: [
-        u?.ekhnii?.reserve || 0,
-        u?.ekhnii?.capital || 0,
-        (u?.ekhnii?.retained || 0) + ekhniiAvlagaDiff,
-      ],
+      ekhnii: [u?.ekhnii?.reserve || 0, u?.ekhnii?.capital || 0, u?.ekhnii?.retained || 0],
       shiljuulsen: [u?.nemelt?.reserve || 0, u?.nemelt?.capital || 0, u?.nemelt?.retained || 0],
       busad: [0, 0, u?.nogdolAshig?.retained || 0],
     },
