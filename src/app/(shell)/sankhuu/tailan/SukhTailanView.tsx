@@ -5,13 +5,14 @@ import * as XLSX from "xlsx";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import formatNumber from "../../../../../tools/function/formatNumber";
 
-export type SukhTabKey = "sbt" | "odt" | "mgt" | "uut";
+export type SukhTabKey = "sbt" | "odt" | "mgt" | "uut" | "todruulga";
 
 export const SUKH_TABS: { key: SukhTabKey; label: string; code: string }[] = [
   { key: "sbt", label: "Санхүүгийн байдлын тайлан", code: "СБТ" },
   { key: "odt", label: "Орлого, үр дүнгийн тайлан", code: "ОҮТ" },
   { key: "mgt", label: "Мөнгөн гүйлгээний тайлан", code: "МГТ" },
   { key: "uut", label: "Эзэмшигчдийн өмчийн өөрчлөлтийн тайлан", code: "ӨӨТ" },
+  { key: "todruulga", label: "Тодруулга", code: "ТОД" },
 ];
 
 type Pair = [number, number];
@@ -475,6 +476,16 @@ export function SukhTailanView({
         "Өмчийн өөрчлөлт",
       );
 
+      XLSX.utils.book_append_sheet(
+        wb,
+        sheetWithNumberFormat([
+          ["САНХҮҮГИЙН ТАЙЛАНГИЙН ТОДРУУЛГА", "", ""],
+          ["Тодруулгын нэр", "Дүн", "Тайлбар"],
+          ...state.todruulga.map((r) => [r.ner, r.dun, r.tailbar]),
+        ]),
+        "Тодруулга",
+      );
+
       XLSX.writeFile(wb, `SUKH_Sankhuugiin_Tailan_${dateRange[0]}_${dateRange[1]}.xlsx`);
     });
   }, [registerExporter, state, calc, org, dateRange]);
@@ -521,7 +532,7 @@ export function SukhTailanView({
     code: string,
     label: string,
     pair: Pair,
-    onChange: (col: 0 | 1, val: number) => void,
+    _onChange: (col: 0 | 1, val: number) => void,
     indentLevel: 0 | 1 | 2 = 1,
   ) => (
     <tr key={`${code}-${label}`} className="border-b border-[color:var(--ctl-border)]">
@@ -534,11 +545,11 @@ export function SukhTailanView({
       >
         {label}
       </td>
-      <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-        <FormattedNumberInput value={pair[0]} onChange={(val) => onChange(0, val)} />
+      <td className="border border-[color:var(--ctl-border)] py-1.5 px-3 text-right tabular-nums">
+        {num(pair[0])}
       </td>
-      <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-        <FormattedNumberInput value={pair[1]} onChange={(val) => onChange(1, val)} />
+      <td className="border border-[color:var(--ctl-border)] py-1.5 px-3 text-right tabular-nums">
+        {num(pair[1])}
       </td>
     </tr>
   );
@@ -620,7 +631,9 @@ export function SukhTailanView({
               ? "ОРЛОГО, ҮР ДҮНГИЙН ТАЙЛАН"
               : activeTab === "mgt"
                 ? "МӨНГӨН ГҮЙЛГЭЭНИЙ ТАЙЛАН"
-                : "ЭЗЭМШИГЧДИЙН ӨМЧИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН"
+                : activeTab === "uut"
+                  ? "ЭЗЭМШИГЧДИЙН ӨМЧИЙН ӨӨРЧЛӨЛТИЙН ТАЙЛАН"
+                  : "САНХҮҮГИЙН ТАЙЛАНГИЙН ТОДРУУЛГА"
         }
         org={org}
         dateRange={dateRange}
@@ -804,11 +817,8 @@ export function SukhTailanView({
                   <tr className="border-b border-[color:var(--ctl-border)]">
                     <td className="border border-[color:var(--ctl-border)] py-1.5 px-3">{r.label}</td>
                     {([0, 1, 2] as const).map((col) => (
-                      <td key={col} className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-                        <FormattedNumberInput
-                          value={state.uut[r.key][col]}
-                          onChange={(val) => setUut(r.key, col, val)}
-                        />
+                      <td key={col} className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                        {num(state.uut[r.key][col])}
                       </td>
                     ))}
                     <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
@@ -842,6 +852,60 @@ export function SukhTailanView({
         </div>
       )}
 
+      {activeTab === "todruulga" && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+            <thead>
+              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
+                <th className="border border-[color:var(--ctl-border)] py-2.5 px-2 text-center w-16">Мөр</th>
+                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left w-72">Тодруулгын нэр</th>
+                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Дүн</th>
+                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Тайлбар</th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.todruulga.map((row, idx) => (
+                <tr key={row.ner} className="border-b border-[color:var(--ctl-border)]">
+                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-center text-[color:var(--muted-text)]">
+                    {idx + 1}
+                  </td>
+                  <td className="border border-[color:var(--ctl-border)] py-2 px-3 font-medium">{row.ner}</td>
+                  <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
+                    <FormattedNumberInput
+                      value={row.dun}
+                      onChange={(val) =>
+                        setState((prev) => ({
+                          ...prev,
+                          todruulga: prev.todruulga.map((r, i) =>
+                            i === idx ? { ...r, dun: val } : r,
+                          ),
+                        }))
+                      }
+                    />
+                  </td>
+                  <td className="border border-[color:var(--ctl-border)] py-1 px-2">
+                    <input
+                      type="text"
+                      value={row.tailbar}
+                      placeholder="Тайлбар оруулах..."
+                      onChange={(e) =>
+                        setState((prev) => ({
+                          ...prev,
+                          todruulga: prev.todruulga.map((r, i) =>
+                            i === idx ? { ...r, tailbar: e.target.value } : r,
+                          ),
+                        }))
+                      }
+                      className="w-full bg-transparent text-blue-600 dark:text-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500/40 rounded px-1 py-0.5"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {/* Гарын үсэг ба тайлбар */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[color:var(--panel-text)]">
         <div>Дарга: ______________________________</div>
@@ -851,7 +915,7 @@ export function SukhTailanView({
       <div className="mt-5 rounded-xl border border-[color:var(--ctl-border)] bg-slate-50/70 dark:bg-white/[0.03] p-3 text-[11px] text-[color:var(--muted-text)] space-y-1">
         <div className="font-semibold text-[color:var(--panel-text)]">СӨХ-ийн санхүүгийн тайлангийн загвар</div>
         <ul className="list-disc pl-4 space-y-0.5">
-          <li className="text-blue-600 dark:text-blue-400">Цэнхэр бичвэртэй нүдэнд бодит дүн оруулна.</li>
+          <li className="text-blue-600 dark:text-blue-400">Зөвхөн Тодруулга хэсгийн цэнхэр бичвэртэй нүдэнд дүн, тайлбар оруулна.</li>
           <li>Нийлбэр мөрүүд автоматаар бодогдоно.</li>
           <li>Мөнгөн гүйлгээний төлбөрийг эерэг дүнгээр оруулна.</li>
           <li>Балансын зөрүү 0 байх ёстой.</li>
