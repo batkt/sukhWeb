@@ -92,6 +92,15 @@ const DEFAULT_TODRUULGA_ROWS = [
 
 const num = (v: number) => formatNumber(v || 0, 2);
 
+const INPUT_CLS =
+  "h-8 w-full rounded-lg border border-emerald-500/40 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.10] px-2.5 text-xs font-medium text-[color:var(--panel-text)] transition hover:border-emerald-500/70 focus:border-emerald-500 focus:bg-[color:var(--surface-bg)] focus:outline-none focus:ring-2 focus:ring-emerald-500/20";
+
+const TABLE_WRAP_CLS =
+  "overflow-x-auto rounded-xl border border-[color:var(--ctl-border)]";
+
+const TH_CLS =
+  "py-2.5 px-3.5 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted-text)] bg-slate-50/90 dark:bg-white/[0.04] border-b border-[color:var(--ctl-border)]";
+
 function FormattedNumberInput({
   value,
   onChange,
@@ -128,7 +137,7 @@ function FormattedNumberInput({
         const parsed = Number(raw.replace(/,/g, ""));
         onChange(Number.isFinite(parsed) ? parsed : 0);
       }}
-      className="w-full bg-transparent text-right tabular-nums text-blue-600 dark:text-blue-400 font-medium focus:outline-none focus:ring-1 focus:ring-blue-500/40 rounded px-1 py-0.5"
+      className={`${INPUT_CLS} text-right tabular-nums`}
     />
   );
 }
@@ -557,20 +566,24 @@ export function SukhTailanView({
     pair: Pair,
     indentLevel: 0 | 1 | 2 = 1,
   ) => (
-    <tr key={`${code}-${label}`} className="border-b border-[color:var(--ctl-border)]">
-      <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center text-[color:var(--muted-text)] w-20">
+    <tr
+      key={`${code}-${label}`}
+      className="border-b border-[color:var(--ctl-border)]/50 transition hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+    >
+      <td className="py-2.5 px-3 text-center text-[color:var(--muted-text)] tabular-nums w-20">
         {code}
       </td>
       <td
-        className={`border border-[color:var(--ctl-border)] py-1.5 px-3 ${indentLevel === 2 ? "pl-10" : indentLevel === 1 ? "pl-7" : ""
-          }`}
+        className={`py-2.5 px-3.5 text-[color:var(--panel-text)] ${
+          indentLevel === 2 ? "pl-10" : indentLevel === 1 ? "pl-7" : ""
+        }`}
       >
         {label}
       </td>
-      <td className="border border-[color:var(--ctl-border)] py-1.5 px-3 text-right tabular-nums">
+      <td className="py-2.5 px-3.5 text-right tabular-nums text-[color:var(--panel-text)]">
         {num(pair[0])}
       </td>
-      <td className="border border-[color:var(--ctl-border)] py-1.5 px-3 text-right tabular-nums">
+      <td className="py-2.5 px-3.5 text-right tabular-nums text-[color:var(--panel-text)]">
         {num(pair[1])}
       </td>
     </tr>
@@ -585,23 +598,25 @@ export function SukhTailanView({
   ) => {
     const cls =
       variant === "total"
-        ? "bg-emerald-500/10 font-bold text-[color:var(--panel-text)]"
+        ? "bg-emerald-500/10 font-bold text-emerald-800 dark:text-emerald-200"
         : variant === "warn"
           ? pair[0] === 0 && pair[1] === 0
             ? "bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-300"
             : "bg-rose-500/10 font-bold text-rose-600 dark:text-rose-400"
-          : "bg-slate-50 dark:bg-white/[0.04] font-semibold text-[color:var(--panel-text)]";
+          : "bg-slate-50/80 dark:bg-white/[0.03] font-semibold text-[color:var(--panel-text)]";
     const isClosed = groupKey ? Boolean(collapsed[groupKey]) : false;
     return (
       <tr
         key={`${code}-${label}`}
         onClick={groupKey ? () => toggleGroup(groupKey) : undefined}
-        className={`${cls} ${groupKey ? "cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-white/[0.08]" : ""}`}
+        className={`border-b border-[color:var(--ctl-border)]/60 ${cls} ${
+          groupKey ? "cursor-pointer select-none hover:bg-slate-100/90 dark:hover:bg-white/[0.06]" : ""
+        }`}
       >
-        <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-center text-[color:var(--muted-text)] w-20">
+        <td className="py-2.5 px-3 text-center text-[color:var(--muted-text)] tabular-nums w-20">
           {code}
         </td>
-        <td className="border border-[color:var(--ctl-border)] py-2 px-3">
+        <td className="py-2.5 px-3.5">
           <span className="inline-flex items-center gap-1.5">
             {groupKey &&
               (isClosed ? (
@@ -612,12 +627,8 @@ export function SukhTailanView({
             {label}
           </span>
         </td>
-        <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
-          {num(pair[0])}
-        </td>
-        <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
-          {num(pair[1])}
-        </td>
+        <td className="py-2.5 px-3.5 text-right tabular-nums">{num(pair[0])}</td>
+        <td className="py-2.5 px-3.5 text-right tabular-nums">{num(pair[1])}</td>
       </tr>
     );
   };
@@ -628,13 +639,10 @@ export function SukhTailanView({
       <tr
         key={sectionKey}
         onClick={() => toggleGroup(sectionKey)}
-        className="bg-slate-100/80 dark:bg-white/[0.05] cursor-pointer select-none hover:bg-slate-200/70 dark:hover:bg-white/[0.08]"
+        className="border-b border-[color:var(--ctl-border)] bg-slate-100/70 dark:bg-white/[0.05] cursor-pointer select-none hover:bg-slate-200/60 dark:hover:bg-white/[0.08]"
       >
-        <td
-          colSpan={4}
-          className="border border-[color:var(--ctl-border)] py-2 px-3 font-bold text-center text-[color:var(--panel-text)]"
-        >
-          <span className="inline-flex items-center justify-center gap-1.5">
+        <td colSpan={4} className="py-2.5 px-3.5 font-bold text-[color:var(--panel-text)]">
+          <span className="inline-flex items-center gap-1.5">
             {isClosed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             {title}
           </span>
@@ -662,14 +670,14 @@ export function SukhTailanView({
       />
 
       {activeTab === "sbt" && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+        <div className={TABLE_WRAP_CLS}>
+          <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-2 text-center w-20">Мөр</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Үзүүлэлт</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Эхний үлдэгдэл</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Эцсийн үлдэгдэл</th>
+              <tr>
+                <th className={`${TH_CLS} text-center w-20`}>Мөр</th>
+                <th className={`${TH_CLS} text-left`}>Үзүүлэлт</th>
+                <th className={`${TH_CLS} text-right w-44`}>Эхний үлдэгдэл</th>
+                <th className={`${TH_CLS} text-right w-44`}>Эцсийн үлдэгдэл</th>
               </tr>
             </thead>
             <tbody>
@@ -728,14 +736,14 @@ export function SukhTailanView({
       )}
 
       {activeTab === "odt" && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+        <div className={TABLE_WRAP_CLS}>
+          <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-2 text-center w-20">Мөр</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Үзүүлэлт</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Өмнөх үе</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Тайлант үе</th>
+              <tr>
+                <th className={`${TH_CLS} text-center w-20`}>Мөр</th>
+                <th className={`${TH_CLS} text-left`}>Үзүүлэлт</th>
+                <th className={`${TH_CLS} text-right w-44`}>Өмнөх үе</th>
+                <th className={`${TH_CLS} text-right w-44`}>Тайлант үе</th>
               </tr>
             </thead>
             <tbody>
@@ -772,14 +780,14 @@ export function SukhTailanView({
       )}
 
       {activeTab === "mgt" && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+        <div className={TABLE_WRAP_CLS}>
+          <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-2 text-center w-20">Мөр</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Үзүүлэлт</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Өмнөх үе</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Тайлант үе</th>
+              <tr>
+                <th className={`${TH_CLS} text-center w-20`}>Мөр</th>
+                <th className={`${TH_CLS} text-left`}>Үзүүлэлт</th>
+                <th className={`${TH_CLS} text-right w-44`}>Өмнөх үе</th>
+                <th className={`${TH_CLS} text-right w-44`}>Тайлант үе</th>
               </tr>
             </thead>
             <tbody>
@@ -816,15 +824,15 @@ export function SukhTailanView({
       )}
 
       {activeTab === "uut" && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
+        <div className={TABLE_WRAP_CLS}>
+          <table className="w-full text-xs border-collapse">
             <thead>
-              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Үзүүлэлт</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-36">Засварын сан</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-36">Бусад сан</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-40">Хуримтлагдсан үр дүн</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-36">Нийт</th>
+              <tr>
+                <th className={`${TH_CLS} text-left`}>Үзүүлэлт</th>
+                <th className={`${TH_CLS} text-right w-36`}>Засварын сан</th>
+                <th className={`${TH_CLS} text-right w-36`}>Бусад сан</th>
+                <th className={`${TH_CLS} text-right w-40`}>Хуримтлагдсан үр дүн</th>
+                <th className={`${TH_CLS} text-right w-36`}>Нийт</th>
               </tr>
             </thead>
             <tbody>
@@ -836,38 +844,38 @@ export function SukhTailanView({
                 ] as const
               ).map((r) => (
                 <React.Fragment key={r.key}>
-                  <tr className="border-b border-[color:var(--ctl-border)]">
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-3">{r.label}</td>
+                  <tr className="border-b border-[color:var(--ctl-border)]/50 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+                    <td className="py-2.5 px-3.5">{r.label}</td>
                     {([0, 1, 2] as const).map((col) => (
-                      <td key={col} className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                      <td key={col} className="py-2.5 px-3.5 text-right tabular-nums">
                         {num(state.uut[r.key][col])}
                       </td>
                     ))}
-                    <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
+                    <td className="py-2.5 px-3.5 text-right tabular-nums font-semibold">
                       {num(r.total)}
                     </td>
                   </tr>
                   {r.key === "ekhnii" && (
-                    <tr className="border-b border-[color:var(--ctl-border)]">
-                      <td className="border border-[color:var(--ctl-border)] py-2 px-3">Тайлант үеийн үр дүн</td>
-                      <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">0.00</td>
-                      <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">0.00</td>
-                      <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
+                    <tr className="border-b border-[color:var(--ctl-border)]/50 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+                      <td className="py-2.5 px-3.5">Тайлант үеийн үр дүн</td>
+                      <td className="py-2.5 px-3.5 text-right tabular-nums">0.00</td>
+                      <td className="py-2.5 px-3.5 text-right tabular-nums">0.00</td>
+                      <td className="py-2.5 px-3.5 text-right tabular-nums font-semibold">
                         {num(calc.tseverUrDun[1])}
                       </td>
-                      <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums font-semibold">
+                      <td className="py-2.5 px-3.5 text-right tabular-nums font-semibold">
                         {num(calc.tseverUrDun[1])}
                       </td>
                     </tr>
                   )}
                 </React.Fragment>
               ))}
-              <tr className="bg-emerald-500/10 font-bold text-[color:var(--panel-text)]">
-                <td className="border border-[color:var(--ctl-border)] py-2 px-3">Эцсийн үлдэгдэл</td>
-                <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">{num(calc.etssiinCols[0])}</td>
-                <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">{num(calc.etssiinCols[1])}</td>
-                <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">{num(calc.etssiinCols[2])}</td>
-                <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">{num(calc.etssiinNiit)}</td>
+              <tr className="bg-emerald-500/10 font-bold text-emerald-800 dark:text-emerald-200">
+                <td className="py-2.5 px-3.5">Эцсийн үлдэгдэл</td>
+                <td className="py-2.5 px-3.5 text-right tabular-nums">{num(calc.etssiinCols[0])}</td>
+                <td className="py-2.5 px-3.5 text-right tabular-nums">{num(calc.etssiinCols[1])}</td>
+                <td className="py-2.5 px-3.5 text-right tabular-nums">{num(calc.etssiinCols[2])}</td>
+                <td className="py-2.5 px-3.5 text-right tabular-nums">{num(calc.etssiinNiit)}</td>
               </tr>
             </tbody>
           </table>
@@ -876,151 +884,150 @@ export function SukhTailanView({
 
       {activeTab === "todruulga" && (
         <div className="space-y-6">
-          <div className="overflow-x-auto">
-            <h3 className="text-xs font-bold text-[color:var(--panel-text)] uppercase mb-2">
-              1. Эхний болон эцсийн үлдэгдэл (СБТ · МГТ · ӨӨТ-д автоматаар тусгагдана)
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold text-[color:var(--panel-text)]">
+              1. Эхний болон эцсийн үлдэгдэл
             </h3>
-            <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
-              <thead>
-                <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
-                  <th className="border border-[color:var(--ctl-border)] py-2 px-2 text-center w-20">Мөр</th>
-                  <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-left">Үзүүлэлт</th>
-                  <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right w-44">Эхний үлдэгдэл (₮)</th>
-                  <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right w-44">Эцсийн үлдэгдэл (₮)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  [
-                    { code: "1.1.1", label: "Мөнгөн хөрөнгө", key: "mungu" as const },
-                    { code: "1.1.2", label: "Оршин суугчдын авлага", key: "orshinSuugchAvlaga" as const },
-                    { code: "1.1.3", label: "Бусад авлага", key: "busadAvlaga" as const },
-                    { code: "1.1.4", label: "Бараа материал", key: "baraaMaterial" as const },
-                    { code: "1.1.5", label: "Урьдчилж төлсөн зардал", key: "urdchiljZardal" as const },
-                    { code: "1.2.1", label: "Үндсэн хөрөнгө", key: "undsenKhurungu" as const },
-                    { code: "1.2.2", label: "Хуримтлагдсан элэгдэл (эерэг дүнгээр)", key: "elegdel" as const },
-                    { code: "2.1.1", label: "Цалингийн өглөг", key: "tsalinUglug" as const },
-                    { code: "2.1.2", label: "НДШ, татварын өглөг", key: "ndshTatvarUglug" as const },
-                    { code: "2.1.3", label: "Нийлүүлэгчийн өглөг", key: "niiluulegchUglug" as const },
-                    { code: "2.1.4", label: "Урьдчилж орсон орлого", key: "urdchiljOrlogo" as const },
-                    { code: "2.1.5", label: "Бусад өр төлбөр", key: "busadUrTulbur" as const },
-                    { code: "2.2.1", label: "Засварын сан", key: "zasvariinSan" as const },
-                    { code: "2.2.2", label: "Бусад сан", key: "busadSan" as const },
-                    { code: "2.2.3", label: "Хуримтлагдсан үр дүн", key: "khurimtUrDun" as const },
-                  ] as const
-                ).map((item) => (
-                  <tr key={item.key} className="border-b border-[color:var(--ctl-border)]">
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-2 text-center text-[color:var(--muted-text)]">
-                      {item.code}
+            <div className={TABLE_WRAP_CLS}>
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr>
+                    <th className={`${TH_CLS} text-center w-20`}>Мөр</th>
+                    <th className={`${TH_CLS} text-left`}>Үзүүлэлт</th>
+                    <th className={`${TH_CLS} text-right w-48`}>Эхний үлдэгдэл (₮)</th>
+                    <th className={`${TH_CLS} text-right w-48`}>Эцсийн үлдэгдэл (₮)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(
+                    [
+                      { code: "1.1.1", label: "Мөнгөн хөрөнгө", key: "mungu" as const },
+                      { code: "1.1.2", label: "Оршин суугчдын авлага", key: "orshinSuugchAvlaga" as const },
+                      { code: "1.1.3", label: "Бусад авлага", key: "busadAvlaga" as const },
+                      { code: "1.1.4", label: "Бараа материал", key: "baraaMaterial" as const },
+                      { code: "1.1.5", label: "Урьдчилж төлсөн зардал", key: "urdchiljZardal" as const },
+                      { code: "1.2.1", label: "Үндсэн хөрөнгө", key: "undsenKhurungu" as const },
+                      { code: "1.2.2", label: "Хуримтлагдсан элэгдэл", key: "elegdel" as const },
+                      { code: "2.1.1", label: "Цалингийн өглөг", key: "tsalinUglug" as const },
+                      { code: "2.1.2", label: "НДШ, татварын өглөг", key: "ndshTatvarUglug" as const },
+                      { code: "2.1.3", label: "Нийлүүлэгчийн өглөг", key: "niiluulegchUglug" as const },
+                      { code: "2.1.4", label: "Урьдчилж орсон орлого", key: "urdchiljOrlogo" as const },
+                      { code: "2.1.5", label: "Бусад өр төлбөр", key: "busadUrTulbur" as const },
+                      { code: "2.2.1", label: "Засварын сан", key: "zasvariinSan" as const },
+                      { code: "2.2.2", label: "Бусад сан", key: "busadSan" as const },
+                      { code: "2.2.3", label: "Хуримтлагдсан үр дүн", key: "khurimtUrDun" as const },
+                    ] as const
+                  ).map((item) => (
+                    <tr
+                      key={item.key}
+                      className="border-b border-[color:var(--ctl-border)]/50 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+                    >
+                      <td className="py-2 px-3 text-center text-[color:var(--muted-text)] tabular-nums">
+                        {item.code}
+                      </td>
+                      <td className="py-2 px-3.5 text-[color:var(--panel-text)]">{item.label}</td>
+                      <td className="py-1.5 px-2.5 text-right">
+                        <FormattedNumberInput
+                          value={state.sbt[item.key][0]}
+                          onChange={(val) => setSbtField(item.key, 0, val)}
+                        />
+                      </td>
+                      <td className="py-1.5 px-2.5 text-right">
+                        <FormattedNumberInput
+                          value={state.sbt[item.key][1]}
+                          onChange={(val) => setSbtField(item.key, 1, val)}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                  <tr
+                    className={
+                      calc.zuruu[0] === 0 && calc.zuruu[1] === 0
+                        ? "bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-300"
+                        : "bg-rose-500/10 font-bold text-rose-600 dark:text-rose-400"
+                    }
+                  >
+                    <td colSpan={2} className="py-2.5 px-3.5">
+                      Балансын зөрүү
                     </td>
-                    <td className="border border-[color:var(--ctl-border)] py-1.5 px-3">{item.label}</td>
-                    <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-                      <FormattedNumberInput
-                        value={state.sbt[item.key][0]}
-                        onChange={(val) => setSbtField(item.key, 0, val)}
-                      />
+                    <td className="py-2.5 px-3.5 text-right tabular-nums">
+                      {num(calc.zuruu[0])}
                     </td>
-                    <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-                      <FormattedNumberInput
-                        value={state.sbt[item.key][1]}
-                        onChange={(val) => setSbtField(item.key, 1, val)}
-                      />
+                    <td className="py-2.5 px-3.5 text-right tabular-nums">
+                      {num(calc.zuruu[1])}
                     </td>
                   </tr>
-                ))}
-                <tr
-                  className={
-                    calc.zuruu[0] === 0 && calc.zuruu[1] === 0
-                      ? "bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-300"
-                      : "bg-rose-500/10 font-bold text-rose-600 dark:text-rose-400"
-                  }
-                >
-                  <td colSpan={2} className="border border-[color:var(--ctl-border)] py-2 px-3">
-                    Балансын зөрүү (0.00 байх)
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
-                    {num(calc.zuruu[0])}
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
-                    {num(calc.zuruu[1])}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <h3 className="text-xs font-bold text-[color:var(--panel-text)] uppercase mb-2">
-              2. Санхүүгийн тайлангийн нэмэлт тодруулга
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold text-[color:var(--panel-text)]">
+              2. Нэмэлт тодруулга
             </h3>
-            <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
-            <thead>
-              <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-2 text-center w-16">Мөр</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left w-72">Тодруулгын нэр</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-right w-44">Дүн</th>
-                <th className="border border-[color:var(--ctl-border)] py-2.5 px-3 text-left">Тайлбар</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.todruulga.map((row, idx) => (
-                <tr key={row.ner} className="border-b border-[color:var(--ctl-border)]">
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-2 text-center text-[color:var(--muted-text)]">
-                    {idx + 1}
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-2 px-3 font-medium">{row.ner}</td>
-                  <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
-                    <FormattedNumberInput
-                      value={row.dun}
-                      onChange={(val) =>
-                        setState((prev) => ({
-                          ...prev,
-                          todruulga: prev.todruulga.map((r, i) =>
-                            i === idx ? { ...r, dun: val } : r,
-                          ),
-                        }))
-                      }
-                    />
-                  </td>
-                  <td className="border border-[color:var(--ctl-border)] py-1 px-2">
-                    <input
-                      type="text"
-                      value={row.tailbar}
-                      placeholder="Тайлбар оруулах..."
-                      onChange={(e) =>
-                        setState((prev) => ({
-                          ...prev,
-                          todruulga: prev.todruulga.map((r, i) =>
-                            i === idx ? { ...r, tailbar: e.target.value } : r,
-                          ),
-                        }))
-                      }
-                      className="w-full bg-transparent text-blue-600 dark:text-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500/40 rounded px-1 py-0.5"
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            </table>
+            <div className={TABLE_WRAP_CLS}>
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr>
+                    <th className={`${TH_CLS} text-center w-16`}>Мөр</th>
+                    <th className={`${TH_CLS} text-left w-72`}>Тодруулгын нэр</th>
+                    <th className={`${TH_CLS} text-right w-44`}>Дүн</th>
+                    <th className={`${TH_CLS} text-left`}>Тайлбар</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {state.todruulga.map((row, idx) => (
+                    <tr
+                      key={row.ner}
+                      className="border-b border-[color:var(--ctl-border)]/50 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+                    >
+                      <td className="py-2 px-3 text-center text-[color:var(--muted-text)] tabular-nums">
+                        {idx + 1}
+                      </td>
+                      <td className="py-2 px-3.5 font-medium text-[color:var(--panel-text)]">{row.ner}</td>
+                      <td className="py-1.5 px-2.5 text-right">
+                        <FormattedNumberInput
+                          value={row.dun}
+                          onChange={(val) =>
+                            setState((prev) => ({
+                              ...prev,
+                              todruulga: prev.todruulga.map((r, i) =>
+                                i === idx ? { ...r, dun: val } : r,
+                              ),
+                            }))
+                          }
+                        />
+                      </td>
+                      <td className="py-1.5 px-2.5">
+                        <input
+                          type="text"
+                          value={row.tailbar}
+                          placeholder="Тайлбар..."
+                          onChange={(e) =>
+                            setState((prev) => ({
+                              ...prev,
+                              todruulga: prev.todruulga.map((r, i) =>
+                                i === idx ? { ...r, tailbar: e.target.value } : r,
+                              ),
+                            }))
+                          }
+                          className={INPUT_CLS}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Гарын үсэг ба тайлбар */}
-      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[color:var(--panel-text)]">
+      {/* Гарын үсэг */}
+      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[color:var(--ctl-border)]/60 text-xs text-[color:var(--muted-text)]">
         <div>Дарга: ______________________________</div>
         <div>Нягтлан бодогч: ______________________________</div>
-      </div>
-
-      <div className="mt-5 rounded-xl border border-[color:var(--ctl-border)] bg-slate-50/70 dark:bg-white/[0.03] p-3 text-[11px] text-[color:var(--muted-text)] space-y-1">
-        <div className="font-semibold text-[color:var(--panel-text)]">СӨХ-ийн санхүүгийн тайлангийн загвар</div>
-        <ul className="list-disc pl-4 space-y-0.5">
-          <li className="text-blue-600 dark:text-blue-400">Зөвхөн Тодруулга хэсгийн цэнхэр бичвэртэй нүдэнд дүн, тайлбар оруулна.</li>
-          <li>Нийлбэр мөрүүд автоматаар бодогдоно.</li>
-          <li>Мөнгөн гүйлгээний төлбөрийг эерэг дүнгээр оруулна.</li>
-          <li>Балансын зөрүү 0 байх ёстой.</li>
-          <li>Албан ёсны батлагдсан маягт биш; СӨХ-д зориулсан ажлын загвар.</li>
-        </ul>
       </div>
     </div>
   );
@@ -1036,25 +1043,25 @@ function SukhHeader({
   dateRange: [string, string];
 }) {
   return (
-    <div className="mb-4 border-b border-[color:var(--ctl-border)] pb-3 space-y-1">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--ctl-border)]/70 pb-3">
+      <div>
         <h2 className="text-base font-bold text-[color:var(--panel-text)]">{title}</h2>
-        <span className="text-[11px] text-[color:var(--muted-text)]">Хэмжих нэгж: төгрөг</span>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[color:var(--muted-text)]">
-        <div>
-          СӨХ-ийн нэр:{" "}
-          <span className="font-semibold text-[color:var(--panel-text)]">
-            {org?.barilgaNer || org?.ner || "__________________"}
+        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[color:var(--muted-text)]">
+          <span>
+            СӨХ:{" "}
+            <strong className="font-semibold text-[color:var(--panel-text)]">
+              {org?.barilgaNer || org?.ner || "—"}
+            </strong>
           </span>
-        </div>
-        <div>
-          Тайлант хугацаа:{" "}
-          <span className="font-semibold text-[color:var(--panel-text)] tabular-nums">
+          <span>·</span>
+          <span className="tabular-nums">
             {dateRange[0]} — {dateRange[1]}
           </span>
         </div>
       </div>
+      <span className="rounded-lg border border-[color:var(--ctl-border)] bg-slate-50/80 dark:bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[color:var(--muted-text)]">
+        төгрөг
+      </span>
     </div>
   );
 }
