@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileSpreadsheet, Printer, RefreshCw } from "lucide-react";
+import { Printer, RefreshCw } from "lucide-react";
 import ExcelButton from "@/components/ui/ExcelButton";
 import { useBuilding } from "@/context/BuildingContext";
 import { useAuth } from "@/lib/useAuth";
@@ -93,24 +93,71 @@ export default function Sankhuu4TailanPage() {
 
   return (
     <div className="space-y-4 pb-8">
-      {/* Толгой ба шүүлтүүр */}
-      <section className="rounded-2xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] p-4 shadow-[var(--ctl-shadow)] no-print">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-[color:var(--panel-text)] flex items-center gap-2">
-              <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
-              СӨХ-ийн санхүүгийн тайлан
-            </h1>
-            <p className="text-xs text-[color:var(--muted-text)] mt-0.5">
-              Санхүүгийн байдал · Орлого, үр дүн · Мөнгөн гүйлгээ · Эзэмшигчдийн өмчийн өөрчлөлт
-            </p>
+      {/* 5 карт — shilenDans хэв маягаар */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 no-print">
+        <SummaryCard
+          title="Мөнгөн хөрөнгө"
+          value={loading ? "…" : mungu(t?.sankhuuBaidal?.etssiin?.mungu || 0)}
+          tone="success"
+        />
+        <SummaryCard
+          title="Оршин суугчдын авлага"
+          value={loading ? "…" : mungu(residentSummary.etssiinAvlaga)}
+        />
+        <SummaryCard
+          title="Нийт өр төлбөр"
+          value={loading ? "…" : mungu(t?.sankhuuBaidal?.etssiin?.niitUrTulbur || 0)}
+        />
+        <SummaryCard
+          title="Тайлант үеийн орлого"
+          value={loading ? "…" : mungu(residentSummary.niitTulukh)}
+        />
+        <SummaryCard
+          title="Оршин суугчдаас төлсөн"
+          value={loading ? "…" : mungu(residentSummary.niitTulsun)}
+          tone="success"
+        />
+      </div>
+
+      {/* Үндсэн хэсэг */}
+      <section className="rounded-2xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] p-4 shadow-[var(--ctl-shadow)]">
+        {/* Хэрэгслийн мөр */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 no-print">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {SUKH_TABS.map((tab) => {
+              const active = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition ${
+                    active
+                      ? "border-theme bg-theme text-white shadow-sm"
+                      : "border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] text-[color:var(--panel-text)] hover:bg-[color:var(--surface-hover)]"
+                  }`}
+                >
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                      active
+                        ? "bg-white/20 text-white"
+                        : "bg-[color:var(--surface-hover)] text-[color:var(--muted-text)]"
+                    }`}
+                  >
+                    {tab.code}
+                  </span>
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+
+          <div className="flex flex-wrap items-center gap-1.5 ml-auto">
             <select
               aria-label="Тайлант жил"
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="h-9 rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 text-xs font-semibold text-[color:var(--panel-text)]"
+              className="h-9 rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 text-xs font-medium text-[color:var(--panel-text)] focus:border-theme focus:outline-none focus:ring-2 focus:ring-theme/20"
             >
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
@@ -118,93 +165,43 @@ export default function Sankhuu4TailanPage() {
                 </option>
               ))}
             </select>
-            <label className="inline-flex items-center gap-1.5 rounded-xl border border-[color:var(--ctl-border)] px-3 py-2 text-xs text-[color:var(--panel-text)] cursor-pointer select-none">
+
+            <label className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3 text-xs text-[color:var(--panel-text)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={oroltsuulakhSukh}
                 onChange={(e) => setOroltsuulakhSukh(e.target.checked)}
-                className="accent-emerald-600"
+                className="accent-theme"
               />
               СӨХ гүйлгээ оруулах
             </label>
+
             <button
               type="button"
               onClick={loadData}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[color:var(--ctl-border)] px-3 py-2 text-xs font-medium text-[color:var(--panel-text)] hover:bg-[color:var(--surface-hover)]"
+              className="btn-minimal flex h-9 items-center gap-1.5 px-3 text-[12px]"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} strokeWidth={1.75} />
               Шинэчлэх
             </button>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="btn-minimal flex h-9 items-center gap-1.5 px-3 text-[12px]"
+            >
+              <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Хэвлэх
+            </button>
+
             <ExcelButton
               onClick={() => sukhExporterRef.current?.()}
               disabled={!data || loading}
             />
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[color:var(--ctl-border)] px-3 py-2 text-xs font-medium text-[color:var(--panel-text)] hover:bg-[color:var(--surface-hover)]"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              Хэвлэх
-            </button>
           </div>
         </div>
 
-        {t && (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <SummaryCard
-              title="Мөнгөн хөрөнгө (1010+1020)"
-              value={mungu(t.sankhuuBaidal?.etssiin?.mungu || 0)}
-              accent="emerald"
-            />
-            <SummaryCard
-              title="Оршин суугчдын авлага"
-              value={mungu(residentSummary.etssiinAvlaga)}
-            />
-            <SummaryCard
-              title="Нийт өр төлбөр"
-              value={mungu(t.sankhuuBaidal?.etssiin?.niitUrTulbur || 0)}
-            />
-            <SummaryCard
-              title="Тайлант үеийн орлого"
-              value={mungu(residentSummary.niitTulukh)}
-            />
-            <SummaryCard
-              title="Оршин суугчдаас төлсөн"
-              value={mungu(residentSummary.niitTulsun)}
-              accent="emerald"
-            />
-          </div>
-        )}
-      </section>
-
-      {/* Табууд */}
-      <div className="flex flex-wrap gap-2 no-print">
-        {SUKH_TABS.map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-                active
-                  ? "border-emerald-600 bg-emerald-600/15 text-emerald-700 dark:text-emerald-300"
-                  : "border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] text-[color:var(--panel-text)] hover:bg-[color:var(--surface-hover)]"
-              }`}
-            >
-              <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5 text-[10px]">
-                {tab.code}
-              </span>
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Тайлангийн үндсэн хэсэг */}
-      <section className="rounded-2xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] p-5 shadow-[var(--ctl-shadow)]">
         {!t ? (
           <div className="py-12 text-center text-sm text-[color:var(--muted-text)]">
             {loading ? "Уншиж байна..." : "Өгөгдөл олдсонгүй"}
@@ -229,22 +226,22 @@ export default function Sankhuu4TailanPage() {
 function SummaryCard({
   title,
   value,
-  accent,
+  tone,
 }: {
   title: string;
   value: string;
-  accent?: "emerald" | "rose";
+  tone?: "success" | "danger";
 }) {
-  const bg =
-    accent === "emerald"
-      ? "border-emerald-500/30 bg-emerald-500/5"
-      : accent === "rose"
-        ? "border-rose-500/30 bg-rose-500/5"
-        : "border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)]";
+  const valueCls =
+    tone === "success"
+      ? "text-success"
+      : tone === "danger"
+        ? "text-danger"
+        : "text-[color:var(--panel-text)]";
   return (
-    <div className={`rounded-xl border p-3 ${bg}`}>
-      <div className="text-[11px] text-[color:var(--muted-text)]">{title}</div>
-      <div className="mt-1 text-base font-bold text-[color:var(--panel-text)] tabular-nums">
+    <div className="rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)] px-3.5 py-2.5 text-left shadow-sm">
+      <div className="text-xs font-medium text-[color:var(--muted-text)]">{title}</div>
+      <div className={`mt-1 text-lg sm:text-xl font-bold leading-tight tabular-nums ${valueCls}`}>
         {value}
       </div>
     </div>

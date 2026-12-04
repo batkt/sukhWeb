@@ -93,13 +93,13 @@ const DEFAULT_TODRUULGA_ROWS = [
 const num = (v: number) => formatNumber(v || 0, 2);
 
 const INPUT_CLS =
-  "h-8 w-full rounded-lg border border-emerald-500/40 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.10] px-2.5 text-xs font-medium text-[color:var(--panel-text)] transition hover:border-emerald-500/70 focus:border-emerald-500 focus:bg-[color:var(--surface-bg)] focus:outline-none focus:ring-2 focus:ring-emerald-500/20";
+  "h-9 w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-hover)]/70 px-3 text-xs font-medium text-[color:var(--panel-text)] shadow-inner transition hover:border-theme/60 focus:border-theme focus:bg-[color:var(--surface-bg)] focus:outline-none focus:ring-2 focus:ring-theme/20";
 
 const TABLE_WRAP_CLS =
-  "overflow-x-auto rounded-xl border border-[color:var(--ctl-border)]";
+  "overflow-x-auto rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)]";
 
 const TH_CLS =
-  "py-2.5 px-3.5 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted-text)] bg-slate-50/90 dark:bg-white/[0.04] border-b border-[color:var(--ctl-border)]";
+  "py-2.5 px-3.5 text-[11px] font-semibold text-[color:var(--muted-text)] bg-[color:var(--surface-hover)]/70 border-b border-[color:var(--ctl-border)]";
 
 function FormattedNumberInput({
   value,
@@ -598,19 +598,19 @@ export function SukhTailanView({
   ) => {
     const cls =
       variant === "total"
-        ? "bg-emerald-500/10 font-bold text-emerald-800 dark:text-emerald-200"
+        ? "bg-theme/10 font-bold text-theme"
         : variant === "warn"
           ? pair[0] === 0 && pair[1] === 0
-            ? "bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-300"
-            : "bg-rose-500/10 font-bold text-rose-600 dark:text-rose-400"
-          : "bg-slate-50/80 dark:bg-white/[0.03] font-semibold text-[color:var(--panel-text)]";
+            ? "bg-theme/10 font-bold text-success"
+            : "bg-danger/10 font-bold text-danger"
+          : "bg-[color:var(--surface-hover)]/50 font-semibold text-[color:var(--panel-text)]";
     const isClosed = groupKey ? Boolean(collapsed[groupKey]) : false;
     return (
       <tr
         key={`${code}-${label}`}
         onClick={groupKey ? () => toggleGroup(groupKey) : undefined}
         className={`border-b border-[color:var(--ctl-border)]/60 ${cls} ${
-          groupKey ? "cursor-pointer select-none hover:bg-slate-100/90 dark:hover:bg-white/[0.06]" : ""
+          groupKey ? "cursor-pointer select-none hover:bg-[color:var(--surface-hover)]" : ""
         }`}
       >
         <td className="py-2.5 px-3 text-center text-[color:var(--muted-text)] tabular-nums w-20">
@@ -639,7 +639,7 @@ export function SukhTailanView({
       <tr
         key={sectionKey}
         onClick={() => toggleGroup(sectionKey)}
-        className="border-b border-[color:var(--ctl-border)] bg-slate-100/70 dark:bg-white/[0.05] cursor-pointer select-none hover:bg-slate-200/60 dark:hover:bg-white/[0.08]"
+        className="border-b border-[color:var(--ctl-border)] bg-[color:var(--surface-hover)] cursor-pointer select-none hover:opacity-90"
       >
         <td colSpan={4} className="py-2.5 px-3.5 font-bold text-[color:var(--panel-text)]">
           <span className="inline-flex items-center gap-1.5">
@@ -870,7 +870,7 @@ export function SukhTailanView({
                   )}
                 </React.Fragment>
               ))}
-              <tr className="bg-emerald-500/10 font-bold text-emerald-800 dark:text-emerald-200">
+              <tr className="bg-theme/10 font-bold text-theme">
                 <td className="py-2.5 px-3.5">Эцсийн үлдэгдэл</td>
                 <td className="py-2.5 px-3.5 text-right tabular-nums">{num(calc.etssiinCols[0])}</td>
                 <td className="py-2.5 px-3.5 text-right tabular-nums">{num(calc.etssiinCols[1])}</td>
@@ -943,8 +943,8 @@ export function SukhTailanView({
                   <tr
                     className={
                       calc.zuruu[0] === 0 && calc.zuruu[1] === 0
-                        ? "bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-300"
-                        : "bg-rose-500/10 font-bold text-rose-600 dark:text-rose-400"
+                        ? "bg-theme/10 font-bold text-success"
+                        : "bg-danger/10 font-bold text-danger"
                     }
                   >
                     <td colSpan={2} className="py-2.5 px-3.5">
