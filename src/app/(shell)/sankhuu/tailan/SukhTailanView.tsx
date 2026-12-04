@@ -490,22 +490,15 @@ export function SukhTailanView({
     });
   }, [registerExporter, state, calc, org, dateRange]);
 
-  const setOpeningField = (key: keyof SukhFormState["sbt"], val: number) => {
+  const setSbtField = (key: keyof SukhFormState["sbt"], col: 0 | 1, val: number) => {
     setState((prev) => {
-      const oldOpening = prev.sbt[key][0];
-      const delta = val - oldOpening;
       const nextSbt: SukhFormState["sbt"] = {
         ...prev.sbt,
-        [key]: [
-          val,
-          key === "mungu" || key === "khurimtUrDun"
-            ? prev.sbt[key][1] + delta
-            : prev.sbt[key][1],
-        ],
+        [key]: col === 0 ? [val, prev.sbt[key][1]] : [prev.sbt[key][0], val],
       };
 
       const nextMgt =
-        key === "mungu"
+        col === 0 && key === "mungu"
           ? { ...prev.mgt, ekhniiMungu: [prev.mgt.ekhniiMungu[0], val] as Pair }
           : prev.mgt;
 
@@ -514,9 +507,11 @@ export function SukhTailanView({
         number,
         number,
       ];
-      if (key === "zasvariinSan") nextUutEkhnii[0] = val;
-      if (key === "busadSan") nextUutEkhnii[1] = val;
-      if (key === "khurimtUrDun") nextUutEkhnii[2] = val;
+      if (col === 0) {
+        if (key === "zasvariinSan") nextUutEkhnii[0] = val;
+        if (key === "busadSan") nextUutEkhnii[1] = val;
+        if (key === "khurimtUrDun") nextUutEkhnii[2] = val;
+      }
 
       return {
         ...prev,
@@ -883,14 +878,15 @@ export function SukhTailanView({
         <div className="space-y-6">
           <div className="overflow-x-auto">
             <h3 className="text-xs font-bold text-[color:var(--panel-text)] uppercase mb-2">
-              1. Эхний үлдэгдэл (СБТ · МГТ · ӨӨТ-д автоматаар тусгагдана)
+              1. Эхний болон эцсийн үлдэгдэл (СБТ · МГТ · ӨӨТ-д автоматаар тусгагдана)
             </h3>
             <table className="w-full text-xs border-collapse border border-[color:var(--ctl-border)]">
               <thead>
                 <tr className="bg-slate-100 dark:bg-white/[0.06] text-[color:var(--panel-text)]">
                   <th className="border border-[color:var(--ctl-border)] py-2 px-2 text-center w-20">Мөр</th>
                   <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-left">Үзүүлэлт</th>
-                  <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right w-48">Эхний үлдэгдэл (₮)</th>
+                  <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right w-44">Эхний үлдэгдэл (₮)</th>
+                  <th className="border border-[color:var(--ctl-border)] py-2 px-3 text-right w-44">Эцсийн үлдэгдэл (₮)</th>
                 </tr>
               </thead>
               <tbody>
@@ -921,23 +917,32 @@ export function SukhTailanView({
                     <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
                       <FormattedNumberInput
                         value={state.sbt[item.key][0]}
-                        onChange={(val) => setOpeningField(item.key, val)}
+                        onChange={(val) => setSbtField(item.key, 0, val)}
+                      />
+                    </td>
+                    <td className="border border-[color:var(--ctl-border)] py-1 px-2 text-right">
+                      <FormattedNumberInput
+                        value={state.sbt[item.key][1]}
+                        onChange={(val) => setSbtField(item.key, 1, val)}
                       />
                     </td>
                   </tr>
                 ))}
                 <tr
                   className={
-                    calc.zuruu[0] === 0
+                    calc.zuruu[0] === 0 && calc.zuruu[1] === 0
                       ? "bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-300"
                       : "bg-rose-500/10 font-bold text-rose-600 dark:text-rose-400"
                   }
                 >
                   <td colSpan={2} className="border border-[color:var(--ctl-border)] py-2 px-3">
-                    Эхний үлдэгдлийн балансын зөрүү (0.00 байх)
+                    Балансын зөрүү (0.00 байх)
                   </td>
                   <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
                     {num(calc.zuruu[0])}
+                  </td>
+                  <td className="border border-[color:var(--ctl-border)] py-2 px-3 text-right tabular-nums">
+                    {num(calc.zuruu[1])}
                   </td>
                 </tr>
               </tbody>
