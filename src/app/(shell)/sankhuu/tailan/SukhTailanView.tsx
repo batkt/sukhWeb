@@ -93,13 +93,13 @@ const DEFAULT_TODRUULGA_ROWS = [
 const num = (v: number) => formatNumber(v || 0, 2);
 
 const INPUT_CLS =
-  "h-9 w-full rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-hover)]/70 px-3 text-xs font-medium text-[color:var(--panel-text)] shadow-inner transition hover:border-theme/60 focus:border-theme focus:bg-[color:var(--surface-bg)] focus:outline-none focus:ring-2 focus:ring-theme/20";
+  "h-7 w-full rounded-lg border border-[color:var(--ctl-border)] bg-[color:var(--surface-hover)]/70 px-2 text-xs font-medium text-[color:var(--panel-text)] transition hover:border-theme/60 focus:border-theme focus:bg-[color:var(--surface-bg)] focus:outline-none focus:ring-2 focus:ring-theme/20";
 
 const TABLE_WRAP_CLS =
-  "overflow-x-auto rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)]";
+  "max-h-[62vh] overflow-auto rounded-xl border border-[color:var(--ctl-border)] bg-[color:var(--surface-bg)]";
 
 const TH_CLS =
-  "py-2.5 px-3.5 text-[11px] font-semibold text-[color:var(--muted-text)] bg-[color:var(--surface-hover)]/70 border-b border-[color:var(--ctl-border)]";
+  "sticky top-0 z-10 py-2 px-2.5 text-[11px] font-semibold text-[color:var(--muted-text)] bg-[color:var(--surface-hover)] border-b border-[color:var(--ctl-border)]";
 
 function FormattedNumberInput({
   value,
@@ -570,20 +570,20 @@ export function SukhTailanView({
       key={`${code}-${label}`}
       className="border-b border-[color:var(--ctl-border)]/50 transition hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
     >
-      <td className="py-2.5 px-3 text-center text-[color:var(--muted-text)] tabular-nums w-20">
+      <td className="py-1.5 px-2 text-center text-[color:var(--muted-text)] tabular-nums w-14">
         {code}
       </td>
       <td
-        className={`py-2.5 px-3.5 text-[color:var(--panel-text)] ${
-          indentLevel === 2 ? "pl-10" : indentLevel === 1 ? "pl-7" : ""
+        className={`py-1.5 px-2.5 text-[color:var(--panel-text)] ${
+          indentLevel === 2 ? "pl-8" : indentLevel === 1 ? "pl-5" : ""
         }`}
       >
         {label}
       </td>
-      <td className="py-2.5 px-3.5 text-right tabular-nums text-[color:var(--panel-text)]">
+      <td className="py-1.5 px-2.5 text-right tabular-nums text-[color:var(--panel-text)]">
         {num(pair[0])}
       </td>
-      <td className="py-2.5 px-3.5 text-right tabular-nums text-[color:var(--panel-text)]">
+      <td className="py-1.5 px-2.5 text-right tabular-nums text-[color:var(--panel-text)]">
         {num(pair[1])}
       </td>
     </tr>
@@ -613,10 +613,10 @@ export function SukhTailanView({
           groupKey ? "cursor-pointer select-none hover:bg-[color:var(--surface-hover)]" : ""
         }`}
       >
-        <td className="py-2.5 px-3 text-center text-[color:var(--muted-text)] tabular-nums w-20">
+        <td className="py-1.5 px-2 text-center text-[color:var(--muted-text)] tabular-nums w-14">
           {code}
         </td>
-        <td className="py-2.5 px-3.5">
+        <td className="py-1.5 px-2.5">
           <span className="inline-flex items-center gap-1.5">
             {groupKey &&
               (isClosed ? (
@@ -627,8 +627,8 @@ export function SukhTailanView({
             {label}
           </span>
         </td>
-        <td className="py-2.5 px-3.5 text-right tabular-nums">{num(pair[0])}</td>
-        <td className="py-2.5 px-3.5 text-right tabular-nums">{num(pair[1])}</td>
+        <td className="py-1.5 px-2.5 text-right tabular-nums">{num(pair[0])}</td>
+        <td className="py-1.5 px-2.5 text-right tabular-nums">{num(pair[1])}</td>
       </tr>
     );
   };
@@ -641,7 +641,7 @@ export function SukhTailanView({
         onClick={() => toggleGroup(sectionKey)}
         className="border-b border-[color:var(--ctl-border)] bg-[color:var(--surface-hover)] cursor-pointer select-none hover:opacity-90"
       >
-        <td colSpan={4} className="py-2.5 px-3.5 font-bold text-[color:var(--panel-text)]">
+        <td colSpan={4} className="py-1.5 px-2.5 font-bold text-[color:var(--panel-text)]">
           <span className="inline-flex items-center gap-1.5">
             {isClosed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             {title}
@@ -918,27 +918,27 @@ export function SukhTailanView({
                       { code: "2.2.3", label: "Хуримтлагдсан үр дүн", key: "khurimtUrDun" as const },
                     ] as const
                   ).map((item) => (
-                    <tr
-                      key={item.key}
-                      className="border-b border-[color:var(--ctl-border)]/50 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
-                    >
-                      <td className="py-2 px-3 text-center text-[color:var(--muted-text)] tabular-nums">
-                        {item.code}
-                      </td>
-                      <td className="py-2 px-3.5 text-[color:var(--panel-text)]">{item.label}</td>
-                      <td className="py-1.5 px-2.5 text-right">
-                        <FormattedNumberInput
-                          value={state.sbt[item.key][0]}
-                          onChange={(val) => setSbtField(item.key, 0, val)}
-                        />
-                      </td>
-                      <td className="py-1.5 px-2.5 text-right">
-                        <FormattedNumberInput
-                          value={state.sbt[item.key][1]}
-                          onChange={(val) => setSbtField(item.key, 1, val)}
-                        />
-                      </td>
-                    </tr>
+                  <tr
+                    key={item.key}
+                    className="border-b border-[color:var(--ctl-border)]/50 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+                  >
+                    <td className="py-1 px-2 text-center text-[color:var(--muted-text)] tabular-nums">
+                      {item.code}
+                    </td>
+                    <td className="py-1 px-2.5 text-[color:var(--panel-text)]">{item.label}</td>
+                    <td className="py-1 px-2 text-right">
+                      <FormattedNumberInput
+                        value={state.sbt[item.key][0]}
+                        onChange={(val) => setSbtField(item.key, 0, val)}
+                      />
+                    </td>
+                    <td className="py-1 px-2 text-right">
+                      <FormattedNumberInput
+                        value={state.sbt[item.key][1]}
+                        onChange={(val) => setSbtField(item.key, 1, val)}
+                      />
+                    </td>
+                  </tr>
                   ))}
                   <tr
                     className={
@@ -982,11 +982,11 @@ export function SukhTailanView({
                       key={row.ner}
                       className="border-b border-[color:var(--ctl-border)]/50 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
                     >
-                      <td className="py-2 px-3 text-center text-[color:var(--muted-text)] tabular-nums">
+                      <td className="py-1 px-2 text-center text-[color:var(--muted-text)] tabular-nums">
                         {idx + 1}
                       </td>
-                      <td className="py-2 px-3.5 font-medium text-[color:var(--panel-text)]">{row.ner}</td>
-                      <td className="py-1.5 px-2.5 text-right">
+                      <td className="py-1 px-2.5 font-medium text-[color:var(--panel-text)]">{row.ner}</td>
+                      <td className="py-1 px-2 text-right">
                         <FormattedNumberInput
                           value={row.dun}
                           onChange={(val) =>
@@ -999,7 +999,7 @@ export function SukhTailanView({
                           }
                         />
                       </td>
-                      <td className="py-1.5 px-2.5">
+                      <td className="py-1 px-2">
                         <input
                           type="text"
                           value={row.tailbar}
